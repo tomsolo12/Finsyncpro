@@ -20,128 +20,60 @@ import AutomationTemplates from "@/components/dashboard/automation-templates";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
+// Define types for the dashboard data
+interface DashboardData {
+  kpis: Array<{
+    id: string;
+    title: string;
+    value: string;
+    change?: string;
+    trendValue: number;
+  }>;
+  performanceData: Array<{
+    month: string;
+    revenue: number;
+    expenses: number;
+    profit: number;
+  }>;
+  automations: Array<{
+    id: string;
+    name: string;
+    nextRun: string;
+    status: 'active' | 'in_progress' | 'scheduled' | 'paused';
+    progress: number;
+  }>;
+  events: Array<{
+    id: string;
+    name: string;
+    type: string;
+    user: string;
+    status: 'completed' | 'in_progress' | 'failed' | 'pending';
+    timestamp: string;
+    icon: string;
+  }>;
+  templates: Array<{
+    id: string;
+    name: string;
+    description: string;
+    usedBy: number;
+    iconPath: string;
+    users: Array<{
+      image: string;
+    }>;
+  }>;
+}
+
 export default function Dashboard() {
   const [, navigate] = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { toast } = useToast();
 
-  // Sample data - in a real app this would come from an API
-  const performanceData = [
-    { month: "Jan", revenue: 220000, expenses: 110000, profit: 110000 },
-    { month: "Feb", revenue: 240000, expenses: 115000, profit: 125000 },
-    { month: "Mar", revenue: 255000, expenses: 120000, profit: 135000 },
-    { month: "Apr", revenue: 270000, expenses: 125000, profit: 145000 },
-    { month: "May", revenue: 290000, expenses: 130000, profit: 160000 },
-    { month: "Jun", revenue: 278420, expenses: 112680, profit: 165740 },
-  ];
-
-  const automations = [
-    { 
-      id: "1", 
-      name: "Monthly Financial Close", 
-      nextRun: "Next run: Jun 30, 2023", 
-      status: "active" as const, 
-      progress: 70 
-    },
-    { 
-      id: "2", 
-      name: "Expense Approval Workflow", 
-      nextRun: "3 pending approvals", 
-      status: "in_progress" as const, 
-      progress: 45 
-    },
-    { 
-      id: "3", 
-      name: "Budget Variance Analysis", 
-      nextRun: "Weekly on Friday", 
-      status: "scheduled" as const, 
-      progress: 20 
-    },
-  ];
-
-  const events = [
-    {
-      id: "1",
-      name: "Monthly Financial Report",
-      type: "Report Generation",
-      user: "Sarah Johnson",
-      status: "completed" as const,
-      timestamp: "Today, 10:30 AM",
-      icon: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2",
-    },
-    {
-      id: "2",
-      name: "Expense Approval",
-      type: "Workflow",
-      user: "Mark Wilson",
-      status: "in_progress" as const,
-      timestamp: "Today, 9:15 AM",
-      icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
-    },
-    {
-      id: "3",
-      name: "Audit Log Review",
-      type: "Compliance",
-      user: "James Peterson",
-      status: "completed" as const,
-      timestamp: "Yesterday, 4:45 PM",
-      icon: "M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z",
-    },
-    {
-      id: "4",
-      name: "Excel Data Import",
-      type: "Integration",
-      user: "Sophia Chen",
-      status: "failed" as const,
-      timestamp: "Yesterday, 2:30 PM",
-      icon: "M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10",
-    },
-    {
-      id: "5",
-      name: "Budget Review",
-      type: "Financial Planning",
-      user: "Thomas Baker",
-      status: "pending" as const,
-      timestamp: "Yesterday, 11:15 AM",
-      icon: "M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z",
-    },
-  ];
-
-  const templates = [
-    {
-      id: "1",
-      name: "Monthly Financial Close",
-      description: "Automates end-of-month accounting procedures and reconciliations.",
-      usedBy: 145,
-      iconPath: "M13 10V3L4 14h7v7l9-11h-7z",
-      users: [
-        { image: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" },
-        { image: "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" },
-        { image: "https://images.unsplash.com/photo-1520813792240-56fc4a3765a7?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" },
-      ],
-    },
-    {
-      id: "2",
-      name: "Expense Approval Workflow",
-      description: "Multi-level approval process for expense claims with automated notifications.",
-      usedBy: 98,
-      iconPath: "M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z",
-      users: [
-        { image: "https://images.unsplash.com/photo-1491528323818-fdd1faba62cc?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" },
-        { image: "https://images.unsplash.com/photo-1550525811-e5869dd03032?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" },
-      ],
-    },
-    {
-      id: "3",
-      name: "Budget Variance Analysis",
-      description: "Compare actual vs budgeted figures with automated alerts for significant variances.",
-      usedBy: 76,
-      iconPath: "M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z",
-      users: [
-        { image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" },
-        { image: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" },
-      ],
-    },
-  ];
+  // Fetch dashboard data from API
+  const { data: dashboardData, isLoading, error } = useQuery({
+    queryKey: ['/api/dashboard'],
+    retry: 1,
+    staleTime: 60000, // 1 minute
+  });
 
   const handleTemplateSelect = (templateId: string) => {
     // In a real app, this would navigate to a template details page or start a workflow
@@ -155,6 +87,44 @@ export default function Dashboard() {
   const handleViewAllAutomations = () => {
     navigate("/workflows");
   };
+
+  // Define icons map for KPI cards
+  const kpiIcons = {
+    "Monthly Revenue": DollarSign,
+    "Operational Expenses": Wallet,
+    "Net Profit": TrendingUp,
+    "Cash Flow": LineChart
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto text-accent" />
+          <p className="mt-4 text-secondary">Loading dashboard data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center max-w-md">
+          <div className="bg-error bg-opacity-10 text-error p-4 rounded-full inline-flex">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <h2 className="text-xl font-semibold mt-4">Failed to load dashboard</h2>
+          <p className="mt-2 text-secondary">{(error as Error).message}</p>
+          <Button className="mt-4" onClick={() => window.location.reload()}>
+            Try Again
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex">
@@ -193,53 +163,47 @@ export default function Dashboard() {
             
             {/* KPI Cards Row */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <KpiCard
-                title="Monthly Revenue"
-                value="$278,420"
-                change="vs last month"
-                trendValue={8.4}
-                icon={DollarSign}
-              />
-              <KpiCard
-                title="Operational Expenses"
-                value="$112,680"
-                change="vs last month"
-                trendValue={-2.1}
-                icon={Wallet}
-              />
-              <KpiCard
-                title="Net Profit"
-                value="$165,740"
-                change="vs last month"
-                trendValue={12.3}
-                icon={TrendingUp}
-              />
-              <KpiCard
-                title="Cash Flow"
-                value="$94,320"
-                change="vs last month"
-                trendValue={5.7}
-                icon={LineChart}
-              />
+              {dashboardData?.kpis.map((kpi) => {
+                // Use icon mapping or fallback to TrendingUp
+                const Icon = kpiIcons[kpi.title as keyof typeof kpiIcons] || TrendingUp;
+                return (
+                  <KpiCard
+                    key={kpi.id}
+                    title={kpi.title}
+                    value={kpi.value}
+                    change={kpi.change}
+                    trendValue={kpi.trendValue}
+                    icon={Icon}
+                  />
+                );
+              })}
             </div>
 
             {/* Chart and Automation Status */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-              <PerformanceChart data={performanceData} />
-              <AutomationStatus 
-                automations={automations} 
-                onViewAll={handleViewAllAutomations} 
-              />
+              {dashboardData?.performanceData && (
+                <PerformanceChart data={dashboardData.performanceData} />
+              )}
+              {dashboardData?.automations && (
+                <AutomationStatus 
+                  automations={dashboardData.automations} 
+                  onViewAll={handleViewAllAutomations} 
+                />
+              )}
             </div>
 
             {/* Recent Events and Templates */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <RecentEvents events={events} />
-              <AutomationTemplates 
-                templates={templates}
-                onTemplateSelect={handleTemplateSelect}
-                onExploreGallery={handleExploreGallery}
-              />
+              {dashboardData?.events && (
+                <RecentEvents events={dashboardData.events} />
+              )}
+              {dashboardData?.templates && (
+                <AutomationTemplates 
+                  templates={dashboardData.templates}
+                  onTemplateSelect={handleTemplateSelect}
+                  onExploreGallery={handleExploreGallery}
+                />
+              )}
             </div>
           </div>
         </main>
