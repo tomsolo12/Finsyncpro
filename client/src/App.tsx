@@ -4,6 +4,7 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Templates from "@/pages/templates";
 import Workflows from "@/pages/workflows";
+import WorkflowBuilder from "@/pages/workflow-builder";
 import Reports from "@/pages/reports";
 import AuditTrail from "@/pages/audit-trail";
 import Settings from "@/pages/settings";
@@ -18,6 +19,7 @@ function Router() {
       <ProtectedRoute path="/dashboard" component={Dashboard} />
       <ProtectedRoute path="/templates" component={Templates} />
       <ProtectedRoute path="/workflows" component={Workflows} />
+      <ProtectedRoute path="/workflow-builder/:id?" component={WorkflowBuilder} />
       <ProtectedRoute path="/reports" component={Reports} />
       <ProtectedRoute path="/audit-trail" component={AuditTrail} />
       <ProtectedRoute path="/settings" component={Settings} />

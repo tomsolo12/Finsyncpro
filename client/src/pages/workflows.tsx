@@ -128,7 +128,10 @@ export default function Workflows() {
             <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between">
               <h1 className="text-2xl font-semibold text-primary">Automation Workflows</h1>
               <div className="mt-3 md:mt-0 flex space-x-3">
-                <Button className="inline-flex items-center">
+                <Button 
+                  className="inline-flex items-center"
+                  onClick={() => window.location.href = '/workflow-builder'}
+                >
                   <Plus className="h-4 w-4 mr-2" />
                   Create Workflow
                 </Button>
@@ -174,7 +177,13 @@ export default function Workflows() {
                           </div>
                         </div>
                         <div className="mt-4 md:mt-0 flex space-x-2">
-                          <Button variant="outline" size="sm">Edit</Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => window.location.href = `/workflow-builder/${workflow.id}`}
+                          >
+                            Edit
+                          </Button>
                           <Button variant="outline" size="sm">Run Now</Button>
                           <Button variant="ghost" size="sm" className="text-error">Stop</Button>
                         </div>
