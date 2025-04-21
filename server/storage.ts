@@ -13,13 +13,13 @@ export interface IStorage {
   deleteUser(id: number): Promise<boolean>;
   
   // Session store for authentication
-  sessionStore: session.SessionStore;
+  sessionStore: any; // Using any type to avoid TS issues
 }
 
 export class MemStorage implements IStorage {
   private users: Map<number, User>;
   currentId: number;
-  sessionStore: session.SessionStore;
+  sessionStore: any; // Using any to fix type issues
 
   constructor() {
     this.users = new Map();
@@ -48,7 +48,8 @@ export class MemStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.currentId++;
-    const user: User = { ...insertUser, id };
+    const role = insertUser.role || 'analyst'; // Default role if not provided
+    const user: User = { ...insertUser, id, role };
     this.users.set(id, user);
     return user;
   }
