@@ -81,6 +81,107 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     res.json(dashboardData);
   });
+  
+  // Workflow API endpoints
+  
+  // Get all workflows
+  app.get("/api/workflows", isAuthenticated, async (req, res) => {
+    try {
+      const workflows = await storage.getAllWorkflows();
+      res.json(workflows);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch workflows" });
+    }
+  });
+  
+  // Get single workflow by ID
+  app.get("/api/workflows/:id", isAuthenticated, async (req, res) => {
+    try {
+      const workflow = await storage.getWorkflow(parseInt(req.params.id));
+      if (!workflow) {
+        return res.status(404).json({ error: "Workflow not found" });
+      }
+      res.json(workflow);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch workflow" });
+    }
+  });
+  
+  // Create a new workflow
+  app.post("/api/workflows", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const workflow = await storage.createWorkflow({
+        ...req.body,
+        createdBy: userId
+      });
+      res.status(201).json(workflow);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create workflow" });
+    }
+  });
+  
+  // Update workflow
+  app.put("/api/workflows/:id", isAuthenticated, async (req, res) => {
+    try {
+      const workflowId = parseInt(req.params.id);
+      const userId = (req.user as any).id;
+      
+      // Check if the workflow exists and belongs to the user
+      const existingWorkflow = await storage.getWorkflow(workflowId);
+      if (!existingWorkflow) {
+        return res.status(404).json({ error: "Workflow not found" });
+      }
+      
+      // Check if the user has permissions to edit this workflow
+      if (existingWorkflow.createdBy !== userId && (req.user as any).role !== 'admin') {
+        return res.status(403).json({ error: "You don't have permission to edit this workflow" });
+      }
+      
+      const workflow = await storage.updateWorkflow(workflowId, req.body);
+      res.json(workflow);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update workflow" });
+    }
+  });
+  
+  // Delete workflow
+  app.delete("/api/workflows/:id", isAuthenticated, async (req, res) => {
+    try {
+      const workflowId = parseInt(req.params.id);
+      const userId = (req.user as any).id;
+      
+      // Check if the workflow exists and belongs to the user
+      const existingWorkflow = await storage.getWorkflow(workflowId);
+      if (!existingWorkflow) {
+        return res.status(404).json({ error: "Workflow not found" });
+      }
+      
+      // Check if the user has permissions to delete this workflow
+      if (existingWorkflow.createdBy !== userId && (req.user as any).role !== 'admin') {
+        return res.status(403).json({ error: "You don't have permission to delete this workflow" });
+      }
+      
+      const success = await storage.deleteWorkflow(workflowId);
+      if (success) {
+        res.status(204).send();
+      } else {
+        res.status(500).json({ error: "Failed to delete workflow" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete workflow" });
+    }
+  });
+  
+  // Get workflow step types
+  app.get("/api/workflow-steps", isAuthenticated, async (req, res) => {
+    try {
+      const steps = await storage.getAllWorkflowSteps();
+      res.json(steps);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch workflow steps" });
+    }
+  });
 
   // Templates API
   app.get("/api/templates", isAuthenticated, (req, res) => {

@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -40,6 +40,50 @@ export const workflows = pgTable("workflows", {
   nextRun: text("next_run"),
   lastRun: text("last_run"),
   createdBy: integer("created_by").references(() => users.id),
+  config: jsonb("config").$type<z.infer<typeof WorkflowConfig>>(),
+});
+
+// Define the config structure for the workflow builder
+export const WorkflowNodeType = z.enum([
+  "trigger", 
+  "action", 
+  "condition", 
+  "dataTransform", 
+  "notification"
+]);
+
+export const WorkflowNodeConfig = z.object({
+  id: z.string(),
+  type: WorkflowNodeType,
+  position: z.object({
+    x: z.number(),
+    y: z.number(),
+  }),
+  data: z.record(z.any()),
+});
+
+export const WorkflowEdgeConfig = z.object({
+  id: z.string(),
+  source: z.string(),
+  target: z.string(),
+  sourceHandle: z.string().optional(),
+  targetHandle: z.string().optional(),
+});
+
+export const WorkflowConfig = z.object({
+  nodes: z.array(WorkflowNodeConfig),
+  edges: z.array(WorkflowEdgeConfig),
+});
+
+// Create workflow steps table to store all available workflow step types
+export const workflowSteps = pgTable("workflow_steps", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  type: text("type").notNull(),
+  description: text("description"),
+  category: text("category").notNull(),
+  config: jsonb("config"),
+  icon: text("icon"),
 });
 
 export const reports = pgTable("reports", {
