@@ -12,21 +12,26 @@ export function ProtectedRoute({
   return (
     <Route path={path}>
       {() => {
-        const { user, isLoading } = useAuth();
+        try {
+          const { user, isLoading } = useAuth();
 
-        if (isLoading) {
-          return (
-            <div className="flex items-center justify-center min-h-screen">
-              <Loader2 className="h-8 w-8 animate-spin text-accent" />
-            </div>
-          );
-        }
+          if (isLoading) {
+            return (
+              <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="h-8 w-8 animate-spin text-accent" />
+              </div>
+            );
+          }
 
-        if (!user) {
+          if (!user) {
+            return <Redirect to="/auth" />;
+          }
+
+          return <Component />;
+        } catch (error) {
+          console.error("ProtectedRoute error:", error);
           return <Redirect to="/auth" />;
         }
-
-        return <Component />;
       }}
     </Route>
   );

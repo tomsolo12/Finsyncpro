@@ -1,82 +1,25 @@
 import { useLocation } from "wouter";
+import { AuthForms } from "@/components/auth/auth-forms";
+import { useAuth } from "@/hooks/use-auth";
+import { useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useState } from "react";
 
-// Simplified auth page that doesn't use the auth provider for testing
 export default function AuthPage() {
   const [, navigate] = useLocation();
-  const [activeTab, setActiveTab] = useState<"login" | "register">("login");
+  const { user, isLoading } = useAuth();
 
-  // Temporarily redirect immediately to dashboard for testing
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    navigate("/dashboard");
-  };
-
-  const handleRegister = (e: React.FormEvent) => {
-    e.preventDefault();
-    navigate("/dashboard");
-  };
+  // Redirect if the user is already authenticated
+  useEffect(() => {
+    if (user && !isLoading) {
+      navigate("/dashboard");
+    }
+  }, [user, isLoading, navigate]);
 
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">
       {/* Auth form column */}
       <div className="w-full md:w-1/2 flex items-center justify-center p-6">
-        <Card className="w-full max-w-md">
-          <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-center text-primary mb-6">
-              FinSync
-            </div>
-            <Tabs
-              defaultValue="login"
-              value={activeTab}
-              onValueChange={(value) => setActiveTab(value as "login" | "register")}
-              className="w-full"
-            >
-              <TabsList className="grid w-full grid-cols-2 mb-6">
-                <TabsTrigger value="login">Login</TabsTrigger>
-                <TabsTrigger value="register">Register</TabsTrigger>
-              </TabsList>
-              <TabsContent value="login">
-                <form onSubmit={handleLogin} className="space-y-4">
-                  <div className="space-y-2">
-                    <label htmlFor="username" className="text-sm font-medium">Username</label>
-                    <Input id="username" placeholder="Enter your username" />
-                  </div>
-                  <div className="space-y-2">
-                    <label htmlFor="password" className="text-sm font-medium">Password</label>
-                    <Input id="password" type="password" placeholder="Enter your password" />
-                  </div>
-                  <Button type="submit" className="w-full">
-                    Login
-                  </Button>
-                </form>
-              </TabsContent>
-              <TabsContent value="register">
-                <form onSubmit={handleRegister} className="space-y-4">
-                  <div className="space-y-2">
-                    <label htmlFor="reg-username" className="text-sm font-medium">Username</label>
-                    <Input id="reg-username" placeholder="Choose a username" />
-                  </div>
-                  <div className="space-y-2">
-                    <label htmlFor="reg-password" className="text-sm font-medium">Password</label>
-                    <Input id="reg-password" type="password" placeholder="Create a password" />
-                  </div>
-                  <div className="space-y-2">
-                    <label htmlFor="confirm-password" className="text-sm font-medium">Confirm Password</label>
-                    <Input id="confirm-password" type="password" placeholder="Confirm your password" />
-                  </div>
-                  <Button type="submit" className="w-full">
-                    Create Account
-                  </Button>
-                </form>
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
+        <AuthForms />
       </div>
 
       {/* Hero section column */}

@@ -8,9 +8,8 @@ import { AuthProvider } from "./hooks/use-auth";
 
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <App />
-      <Toaster />
-    </AuthProvider>
+    {/* AuthProvider moved to App.tsx */}
+    <App />
+    <Toaster />
   </QueryClientProvider>
 );
