@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 210 33% 98%; /* #F7FAFC */
+  --foreground: 220 17% 35%; /* #4A5568 */
+  --muted: 210 20% 94%;
+  --muted-foreground: 220 17% 45%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 20%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 20%;
+  --border: 214 32% 91%;
+  --input: 214 32% 91%;
+  --primary: 216 47% 20%; /* #1A2B4C */
+  --primary-foreground: 210 40% 98%;
+  --secondary: 220 17% 35%; /* #4A5568 */
+  --secondary-foreground: 222 47% 20%;
+  --accent: 175 100% 35%; /* #00B2A9 */
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 84% 57%; /* #E53E3E */
+  --destructive-foreground: 210 40% 98%;
+  --success: 142 47% 43%; /* #38A169 */
+  --ring: 222 47% 20%;
+  --radius: 0.75rem;
+
+  --chart-1: 175 100% 35%;
+  --chart-2: 216 47% 20%;
+  --chart-3: 142 47% 43%;
+  --chart-4: 0 84% 57%;
+  --chart-5: 250 95% 64%;
+}
+
+.dark {
+  --background: 216 47% 8%;
+  --foreground: 220 17% 80%;
+  --muted: 216 47% 14%;
+  --muted-foreground: 220 17% 70%;
+  --popover: 216 47% 10%;
+  --popover-foreground: 220 17% 80%;
+  --card: 216 47% 12%;
+  --card-foreground: 220 17% 80%;
+  --border: 216 47% 18%;
+  --input: 216 47% 18%;
+  --primary: 216 47% 20%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 220 17% 35%;
+  --secondary-foreground: 220 17% 80%;
+  --accent: 175 100% 35%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 84% 57%;
+  --destructive-foreground: 210 40% 98%;
+  --success: 142 47% 43%;
+  --ring: 222 47% 20%;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-inter antialiased;
+  }
+}
+
+@layer components {
+  .sidebar-item {
+    @apply flex items-center p-3 rounded-md text-secondary hover:bg-gray-100 transition-colors;
+  }
+  
+  .sidebar-item.active {
+    @apply bg-accent bg-opacity-10 text-accent;
+  }
+  
+  .sidebar-icon {
+    @apply h-5 w-5 mr-3;
+  }
+  
+  .card-shadow {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  }
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+}
+
+.font-inter {
+  font-family: 'Inter', sans-serif;
+}

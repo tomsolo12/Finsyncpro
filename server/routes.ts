@@ -1,0 +1,467 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { setupAuth } from "./auth";
+import { storage } from "./storage";
+import { Request, Response } from "express";
+
+// Middleware to check if user is authenticated
+const isAuthenticated = (req: Request, res: Response, next: Function) => {
+  if (req.isAuthenticated()) {
+    return next();
+  }
+  res.status(401).json({ message: "Unauthorized" });
+};
+
+// Middleware to check if user has admin role
+const isAdmin = (req: Request, res: Response, next: Function) => {
+  if (req.isAuthenticated() && req.user && req.user.role === "admin") {
+    return next();
+  }
+  res.status(403).json({ message: "Forbidden - Admin access required" });
+};
+
+// Middleware to check if user has finance manager role or higher
+const isFinanceManagerOrAbove = (req: Request, res: Response, next: Function) => {
+  if (req.isAuthenticated() && req.user && 
+      (req.user.role === "admin" || req.user.role === "finance_manager")) {
+    return next();
+  }
+  res.status(403).json({ message: "Forbidden - Finance Manager access required" });
+};
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Setup authentication routes
+  setupAuth(app);
+
+  // Dashboard API - get dashboard data
+  app.get("/api/dashboard", isAuthenticated, (req, res) => {
+    // In a real app, this would fetch dashboard data from a database
+    const dashboardData = {
+      kpis: [
+        { id: "1", title: "Monthly Revenue", value: "$278,420", change: "vs last month", trendValue: 8.4 },
+        { id: "2", title: "Operational Expenses", value: "$112,680", change: "vs last month", trendValue: -2.1 },
+        { id: "3", title: "Net Profit", value: "$165,740", change: "vs last month", trendValue: 12.3 },
+        { id: "4", title: "Cash Flow", value: "$94,320", change: "vs last month", trendValue: 5.7 }
+      ],
+      performanceData: [
+        { month: "Jan", revenue: 220000, expenses: 110000, profit: 110000 },
+        { month: "Feb", revenue: 240000, expenses: 115000, profit: 125000 },
+        { month: "Mar", revenue: 255000, expenses: 120000, profit: 135000 },
+        { month: "Apr", revenue: 270000, expenses: 125000, profit: 145000 },
+        { month: "May", revenue: 290000, expenses: 130000, profit: 160000 },
+        { month: "Jun", revenue: 278420, expenses: 112680, profit: 165740 }
+      ],
+      automations: [
+        { id: "1", name: "Monthly Financial Close", nextRun: "Next run: Jun 30, 2023", status: "active", progress: 70 },
+        { id: "2", name: "Expense Approval Workflow", nextRun: "3 pending approvals", status: "in_progress", progress: 45 },
+        { id: "3", name: "Budget Variance Analysis", nextRun: "Weekly on Friday", status: "scheduled", progress: 20 }
+      ],
+      events: [
+        { id: "1", name: "Monthly Financial Report", type: "Report Generation", user: "Sarah Johnson", status: "completed", timestamp: "Today, 10:30 AM", icon: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" },
+        { id: "2", name: "Expense Approval", type: "Workflow", user: "Mark Wilson", status: "in_progress", timestamp: "Today, 9:15 AM", icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" },
+        { id: "3", name: "Audit Log Review", type: "Compliance", user: "James Peterson", status: "completed", timestamp: "Yesterday, 4:45 PM", icon: "M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" },
+        { id: "4", name: "Excel Data Import", type: "Integration", user: "Sophia Chen", status: "failed", timestamp: "Yesterday, 2:30 PM", icon: "M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" }
+      ],
+      templates: [
+        { id: "1", name: "Monthly Financial Close", description: "Automates end-of-month accounting procedures and reconciliations.", usedBy: 145, iconPath: "M13 10V3L4 14h7v7l9-11h-7z", users: [
+          { image: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" },
+          { image: "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" },
+          { image: "https://images.unsplash.com/photo-1520813792240-56fc4a3765a7?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" }
+        ]},
+        { id: "2", name: "Expense Approval Workflow", description: "Multi-level approval process for expense claims with automated notifications.", usedBy: 98, iconPath: "M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z", users: [
+          { image: "https://images.unsplash.com/photo-1491528323818-fdd1faba62cc?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" },
+          { image: "https://images.unsplash.com/photo-1550525811-e5869dd03032?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" }
+        ]},
+        { id: "3", name: "Budget Variance Analysis", description: "Compare actual vs budgeted figures with automated alerts for significant variances.", usedBy: 76, iconPath: "M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z", users: [
+          { image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" },
+          { image: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" }
+        ]}
+      ]
+    };
+    
+    res.json(dashboardData);
+  });
+
+  // Templates API
+  app.get("/api/templates", isAuthenticated, (req, res) => {
+    // In a real app, this would fetch templates from a database
+    const templates = [
+      {
+        id: "1",
+        name: "Monthly Financial Close",
+        description: "Automates end-of-month accounting procedures and reconciliations.",
+        category: "Accounting",
+        popularity: "High",
+        tags: ["Accounting", "Month-End", "Reconciliation"],
+      },
+      {
+        id: "2",
+        name: "Expense Approval Workflow",
+        description: "Multi-level approval process for expense claims with automated notifications.",
+        category: "Approvals",
+        popularity: "High",
+        tags: ["Expenses", "Approvals", "Workflow"],
+      },
+      {
+        id: "3",
+        name: "Budget Variance Analysis",
+        description: "Compare actual vs budgeted figures with automated alerts for significant variances.",
+        category: "Budgeting",
+        popularity: "Medium",
+        tags: ["Budget", "Analysis", "Reporting"],
+      },
+      {
+        id: "4",
+        name: "Financial Statement Generator",
+        description: "Automatically compiles balance sheets, income statements, and cash flow statements.",
+        category: "Reporting",
+        popularity: "High",
+        tags: ["Financial Statements", "Reporting", "Compliance"],
+      },
+      {
+        id: "5",
+        name: "Tax Filing Preparation",
+        description: "Gathers and organizes data for quarterly and annual tax filings.",
+        category: "Compliance",
+        popularity: "Medium",
+        tags: ["Tax", "Compliance", "Quarterly"],
+      },
+      {
+        id: "6",
+        name: "Accounts Receivable Aging",
+        description: "Tracks and categorizes outstanding customer payments with automatic follow-up.",
+        category: "Accounting",
+        popularity: "Medium",
+        tags: ["AR", "Collections", "Cash Flow"],
+      }
+    ];
+    
+    res.json(templates);
+  });
+
+  // Workflows API
+  app.get("/api/workflows", isAuthenticated, (req, res) => {
+    // In a real app, this would fetch workflows from a database
+    const workflows = [
+      {
+        id: "1",
+        name: "Monthly Financial Close",
+        status: "active",
+        progress: 70,
+        nextRun: "June 30, 2023",
+        lastRun: "May 31, 2023",
+        createdBy: "Sarah Johnson",
+        description: "End-to-end month close process including account reconciliations, journal entries, and financial statement generation.",
+      },
+      {
+        id: "2",
+        name: "Expense Approval Workflow",
+        status: "in_progress",
+        progress: 45,
+        nextRun: "On demand",
+        lastRun: "Today, 9:15 AM",
+        createdBy: "Mark Wilson",
+        description: "Multi-step approval workflow for expenses over $500 with role-based routing and notifications.",
+      },
+      {
+        id: "3",
+        name: "Budget Variance Analysis",
+        status: "scheduled",
+        progress: 0,
+        nextRun: "Friday, June 16, 2023",
+        lastRun: "Friday, June 9, 2023",
+        createdBy: "Thomas Baker",
+        description: "Weekly automated comparison of actual expenses to budgeted amounts with variance calculations and anomaly detection.",
+      },
+      {
+        id: "4",
+        name: "Accounts Receivable Aging",
+        status: "paused",
+        progress: 0,
+        nextRun: "Paused",
+        lastRun: "May 25, 2023",
+        createdBy: "Emily Chen",
+        description: "Daily analysis of outstanding receivables with automated follow-up email sequences for past due accounts.",
+      },
+      {
+        id: "5",
+        name: "Bank Statement Reconciliation",
+        status: "failed",
+        progress: 30,
+        nextRun: "June 15, 2023",
+        lastRun: "June 8, 2023 (Failed)",
+        createdBy: "Michael Rodriguez",
+        description: "Weekly reconciliation of transactions between bank statements and accounting system with discrepancy alerts.",
+      }
+    ];
+    
+    res.json(workflows);
+  });
+
+  // Reports API
+  app.get("/api/reports", isAuthenticated, (req, res) => {
+    // In a real app, this would fetch reports from a database
+    const reports = [
+      {
+        id: "1",
+        name: "Monthly Financial Statement",
+        category: "Financial",
+        format: "Excel, PDF",
+        lastGenerated: "June 1, 2023",
+        frequency: "Monthly",
+        recipients: "Finance Team, Executive Board",
+      },
+      {
+        id: "2",
+        name: "Quarterly Profit & Loss",
+        category: "Financial",
+        format: "Excel, PDF",
+        lastGenerated: "April 15, 2023",
+        frequency: "Quarterly",
+        recipients: "Finance Team, Executive Board, Investors",
+      },
+      {
+        id: "3",
+        name: "Annual Budget Report",
+        category: "Budgeting",
+        format: "Excel, PDF, PowerPoint",
+        lastGenerated: "January 15, 2023",
+        frequency: "Annual",
+        recipients: "All Department Heads, Executive Board",
+      },
+      {
+        id: "4",
+        name: "Expense Breakdown by Department",
+        category: "Expenses",
+        format: "Excel, CSV",
+        lastGenerated: "June 5, 2023",
+        frequency: "Monthly",
+        recipients: "Department Heads, Finance Team",
+      },
+      {
+        id: "5",
+        name: "Accounts Receivable Aging",
+        category: "Accounts Receivable",
+        format: "Excel, PDF",
+        lastGenerated: "June 8, 2023",
+        frequency: "Weekly",
+        recipients: "AR Team, Finance Manager",
+      },
+      {
+        id: "6",
+        name: "Cash Flow Projection",
+        category: "Treasury",
+        format: "Excel, PDF",
+        lastGenerated: "June 5, 2023",
+        frequency: "Monthly",
+        recipients: "CFO, Treasury Team",
+      },
+      {
+        id: "7",
+        name: "Compliance Audit Summary",
+        category: "Compliance",
+        format: "PDF",
+        lastGenerated: "May 30, 2023",
+        frequency: "Quarterly",
+        recipients: "Legal Team, Executive Board, Audit Committee",
+      }
+    ];
+    
+    res.json(reports);
+  });
+
+  // Audit Trail API
+  app.get("/api/audit-trail", isAuthenticated, (req, res) => {
+    // In a real app, this would fetch audit logs from a database
+    const auditLogs = [
+      {
+        id: "1",
+        action: "Login",
+        user: "Sarah Johnson",
+        userRole: "Admin",
+        timestamp: "Today, 10:30 AM",
+        details: "Successfully logged in from 192.168.1.105",
+        status: "success",
+      },
+      {
+        id: "2",
+        action: "Report Access",
+        user: "Mark Wilson",
+        userRole: "Finance Manager",
+        timestamp: "Today, 9:45 AM",
+        details: "Accessed Monthly Financial Report for May 2023",
+        status: "success",
+      },
+      {
+        id: "3",
+        action: "Workflow Creation",
+        user: "James Peterson",
+        userRole: "Finance Manager",
+        timestamp: "Today, 9:15 AM",
+        details: "Created new workflow 'Q2 Budget Review'",
+        status: "success",
+      },
+      {
+        id: "4",
+        action: "Template Modification",
+        user: "Sophia Chen",
+        userRole: "Analyst",
+        timestamp: "Yesterday, 4:20 PM",
+        details: "Modified template 'Expense Approval Workflow'",
+        status: "success",
+      },
+      {
+        id: "5",
+        action: "User Permissions",
+        user: "Sarah Johnson",
+        userRole: "Admin",
+        timestamp: "Yesterday, 3:05 PM",
+        details: "Updated permissions for user 'Thomas Baker'",
+        status: "success",
+      },
+      {
+        id: "6",
+        action: "Export Data",
+        user: "Thomas Baker",
+        userRole: "Analyst",
+        timestamp: "Yesterday, 2:30 PM",
+        details: "Exported Accounts Receivable data to Excel",
+        status: "success",
+      },
+      {
+        id: "7",
+        action: "Login Attempt",
+        user: "Michael Rodriguez",
+        userRole: "Finance Manager",
+        timestamp: "Yesterday, 11:45 AM",
+        details: "Failed login attempt from 203.0.113.42",
+        status: "failed",
+      },
+      {
+        id: "8",
+        action: "System Integration",
+        user: "System",
+        userRole: "System",
+        timestamp: "June 10, 2023, 8:30 AM",
+        details: "Automatic sync with Excel completed with 2 errors",
+        status: "warning",
+      },
+      {
+        id: "9",
+        action: "Report Generation",
+        user: "Emily Wilson",
+        userRole: "Finance Manager",
+        timestamp: "June 9, 2023, 4:15 PM",
+        details: "Generated Quarterly P&L Report",
+        status: "success",
+      },
+      {
+        id: "10",
+        action: "Workflow Execution",
+        user: "System",
+        userRole: "System",
+        timestamp: "June 9, 2023, 12:00 AM",
+        details: "Monthly Financial Close workflow executed automatically",
+        status: "success",
+      },
+      {
+        id: "11",
+        action: "User Creation",
+        user: "Sarah Johnson",
+        userRole: "Admin",
+        timestamp: "June 8, 2023, 2:45 PM",
+        details: "Created new user 'Alex Thompson' with Analyst role",
+        status: "success",
+      },
+      {
+        id: "12",
+        action: "Settings Change",
+        user: "Sarah Johnson",
+        userRole: "Admin",
+        timestamp: "June 7, 2023, 10:30 AM",
+        details: "Updated system notification settings",
+        status: "success",
+      },
+      {
+        id: "13",
+        action: "Data Backup",
+        user: "System",
+        userRole: "System",
+        timestamp: "June 7, 2023, 2:00 AM",
+        details: "Automated daily backup completed successfully",
+        status: "success",
+      },
+      {
+        id: "14",
+        action: "Login",
+        user: "David Kim",
+        userRole: "Analyst",
+        timestamp: "June 6, 2023, 9:15 AM",
+        details: "Successfully logged in from 192.168.1.110",
+        status: "success",
+      },
+      {
+        id: "15",
+        action: "Report Access",
+        user: "David Kim",
+        userRole: "Analyst",
+        timestamp: "June 6, 2023, 9:20 AM",
+        details: "Accessed sensitive financial data",
+        status: "warning",
+      }
+    ];
+    
+    res.json(auditLogs);
+  });
+
+  // User management API - only accessible by admins
+  app.get("/api/users", isAdmin, async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      // Remove passwords from response
+      const sanitizedUsers = users.map(user => {
+        const { password, ...userWithoutPassword } = user;
+        return userWithoutPassword;
+      });
+      res.json(sanitizedUsers);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to retrieve users" });
+    }
+  });
+
+  app.post("/api/users", isAdmin, async (req, res) => {
+    try {
+      const { username, password, role } = req.body;
+      
+      // Check if username already exists
+      const existingUser = await storage.getUserByUsername(username);
+      if (existingUser) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+      
+      // Create new user
+      const newUser = await storage.createUser({
+        username,
+        password: await hashPassword(password),
+        role: role || "analyst", // Default role
+      });
+      
+      // Remove password from response
+      const { password: _, ...userWithoutPassword } = newUser;
+      res.status(201).json(userWithoutPassword);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create user" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
+
+// Helper function for password hashing (reused from auth.ts)
+async function hashPassword(password: string) {
+  const scryptAsync = promisify(scrypt);
+  const salt = randomBytes(16).toString("hex");
+  const buf = (await scryptAsync(password, salt, 64)) as Buffer;
+  return `${buf.toString("hex")}.${salt}`;
+}
