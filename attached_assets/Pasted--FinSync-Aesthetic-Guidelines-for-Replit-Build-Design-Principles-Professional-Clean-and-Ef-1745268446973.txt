@@ -1,0 +1,68 @@
+🎨 FinSync Aesthetic Guidelines (for Replit Build)
+
+🧭 Design Principles
+Professional, Clean, and Efficient
+Zero clutter, everything purposeful
+Focus on data visibility, ease of action, and modern finance feel
+Must appeal to CFOs, controllers, finance leads—high-trust, enterprise look
+🌈 Color Palette
+
+
+Purpose	Color	Notes
+Primary	Navy Blue #1A2B4C	Trustworthy, classic finance tone
+Accent	Teal #00B2A9	Modern pop of color for buttons & links
+Secondary	Soft Slate #4A5568	Text and subtle UI elements
+Background	Very Light Grey #F7FAFC	Light, clean, not harsh white
+Success	Emerald Green #38A169	Used for success alerts
+Error	Crimson Red #E53E3E	Used sparingly for alerts/errors
+🖋️ Typography
+
+Primary Font: Inter or IBM Plex Sans
+Clean, highly readable, modern sans-serif
+Font Weights:
+600 for section headers
+400 for body text
+300 for helper or muted text
+📐 Layout & Spacing
+
+Grid-Based Layout (12-column)
+Generous padding around modules (1.5rem–2rem)
+Use cards with soft shadows for modules (finance metrics, automation logs, dashboards)
+Cards should have:
+Rounded corners (border-radius: 12px)
+Soft shadow (box-shadow: 0 4px 12px rgba(0,0,0,0.06))
+Flat white or off-white backgrounds
+🧱 UI Components
+
+Navigation Bar:
+Fixed top with logo on the left, user avatar on the right
+Slim and elegant with hover feedback
+Sidebar (optional):
+Collapsible left-side menu for modules (Automations, Dashboards, Templates)
+Icons + labels (use Lucide or Heroicons)
+Buttons:
+Primary: Teal with white text
+Secondary: White with navy border and navy text
+Rounded corners (6–8px)
+Hover effects: subtle darken or shadow
+Inputs & Modals:
+Large, well-spaced form inputs (no crowding)
+Modals centered with slight transparency background
+Charts & Reports:
+Use Recharts, Chart.js, or embed Power BI
+Favor line charts, stacked bars, and KPI cards
+🔔 Micro-Interactions
+
+Toast Notifications (top-right, auto-dismiss after 3–5 sec)
+Loading Spinners: Elegant, simple line-style animations
+Animations: Use Framer Motion or CSS transitions for card pop-ins and button clicks
+🔥 Branding Elements
+
+Logo: Minimal and text-based to start (e.g., FinSync with bold “Fin” and light “Sync”)
+Favicon: Lettermark FS inside a soft square or circle
+🧪 UX/Usability Notes
+
+Clear calls to action on every screen
+Every feature has a small ? or info tooltip explaining it
+Ensure mobile responsiveness from the start (especially dashboard modules)
+Keep cognitive load low—no more than 4–5 key actions per screen
