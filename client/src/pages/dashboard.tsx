@@ -6,7 +6,8 @@ import {
   TrendingUp, 
   LineChart, 
   Plus, 
-  Filter
+  Filter,
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Sidebar from "@/components/layout/sidebar";
@@ -16,6 +17,8 @@ import PerformanceChart from "@/components/dashboard/performance-chart";
 import AutomationStatus from "@/components/dashboard/automation-status";
 import RecentEvents from "@/components/dashboard/recent-events";
 import AutomationTemplates from "@/components/dashboard/automation-templates";
+import { useQuery } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Dashboard() {
   const [, navigate] = useLocation();
