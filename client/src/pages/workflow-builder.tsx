@@ -88,24 +88,26 @@ export default function WorkflowBuilder() {
   } = useQuery({
     queryKey: [`/api/workflows/${workflowId}`],
     enabled: !!workflowId,
-    onSuccess: (data) => {
-      if (data) {
-        // Set form data
-        setWorkflowData({
-          name: data.name,
-          description: data.description || ""
-        });
-        
-        // Load workflow diagram
-        if (data.config?.nodes) {
-          setNodes(data.config.nodes);
-        }
-        if (data.config?.edges) {
-          setEdges(data.config.edges);
-        }
+  });
+  
+  // Effect to handle loading existing workflow data
+  useEffect(() => {
+    if (existingWorkflow) {
+      // Set form data
+      setWorkflowData({
+        name: existingWorkflow.name,
+        description: existingWorkflow.description || ""
+      });
+      
+      // Load workflow diagram
+      if (existingWorkflow.config?.nodes) {
+        setNodes(existingWorkflow.config.nodes);
+      }
+      if (existingWorkflow.config?.edges) {
+        setEdges(existingWorkflow.config.edges);
       }
     }
-  });
+  }, [existingWorkflow, setNodes, setEdges]);
 
   // Save workflow mutation
   const saveWorkflowMutation = useMutation({

@@ -1,13 +1,13 @@
 import React, { memo } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
-import { Play, MoreHorizontal } from 'lucide-react';
+import { ZapIcon, MoreHorizontal } from 'lucide-react';
 
 const ActionNode = ({ data }: NodeProps) => {
   return (
-    <div className="bg-blue-50 border border-blue-200 shadow-sm p-3 rounded-md w-48">
+    <div className="bg-purple-50 border border-purple-200 shadow-sm p-3 rounded-md w-48">
       <div className="flex items-start justify-between">
-        <div className="p-1 bg-blue-100 rounded-md">
-          <Play className="h-5 w-5 text-blue-500" />
+        <div className="p-1 bg-purple-100 rounded-md">
+          <ZapIcon className="h-5 w-5 text-purple-500" />
         </div>
         <button className="text-gray-500 hover:text-gray-700">
           <MoreHorizontal className="h-4 w-4" />
