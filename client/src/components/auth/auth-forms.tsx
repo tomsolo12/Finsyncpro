@@ -72,6 +72,8 @@ export function AuthForms() {
     loginMutation.mutate(values, {
       onSuccess: () => {
         navigate('/dashboard');
+        // Also try direct window location for Safari
+        window.location.href = '/dashboard';
       }
     });
   };
@@ -81,6 +83,8 @@ export function AuthForms() {
     registerMutation.mutate(registerData, {
       onSuccess: () => {
         navigate('/dashboard');
+        // Also try direct window location for Safari
+        window.location.href = '/dashboard';
       }
     });
   };
