@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 export default function Workflows() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("all");
+  const [, navigate] = useLocation();
   
   // Workflow data - in a real app this would come from an API
   const workflows = [
