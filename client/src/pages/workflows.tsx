@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import Sidebar from "@/components/layout/sidebar";
 import Header from "@/components/layout/header";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -130,7 +131,7 @@ export default function Workflows() {
               <div className="mt-3 md:mt-0 flex space-x-3">
                 <Button 
                   className="inline-flex items-center"
-                  onClick={() => window.location.href = '/workflow-builder'}
+                  onClick={() => navigate('/workflow-builder')}
                 >
                   <Plus className="h-4 w-4 mr-2" />
                   Create Workflow
@@ -180,7 +181,7 @@ export default function Workflows() {
                           <Button 
                             variant="outline" 
                             size="sm" 
-                            onClick={() => window.location.href = `/workflow-builder/${workflow.id}`}
+                            onClick={() => navigate(`/workflow-builder/${workflow.id}`)}
                           >
                             Edit
                           </Button>

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useAuth } from "@/hooks/use-auth";
 import { insertUserSchema } from "@shared/schema";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -40,7 +41,15 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export function AuthForms() {
   const [activeTab, setActiveTab] = useState<"login" | "register">("login");
-  const { loginMutation, registerMutation } = useAuth();
+  const { loginMutation, registerMutation, user } = useAuth();
+  const [, navigate] = useLocation();
+  
+  // Redirect if user is logged in
+  useEffect(() => {
+    if (user) {
+      navigate('/dashboard');
+    }
+  }, [user, navigate]);
 
   const loginForm = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -60,12 +69,20 @@ export function AuthForms() {
   });
 
   const onLoginSubmit = (values: LoginFormValues) => {
-    loginMutation.mutate(values);
+    loginMutation.mutate(values, {
+      onSuccess: () => {
+        navigate('/dashboard');
+      }
+    });
   };
 
   const onRegisterSubmit = (values: RegisterFormValues) => {
     const { confirmPassword, ...registerData } = values;
-    registerMutation.mutate(registerData);
+    registerMutation.mutate(registerData, {
+      onSuccess: () => {
+        navigate('/dashboard');
+      }
+    });
   };
 
   return (
