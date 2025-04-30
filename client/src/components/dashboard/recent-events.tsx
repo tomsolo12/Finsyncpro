@@ -61,7 +61,7 @@ export default function RecentEvents({ events }: RecentEventsProps) {
 
   const getIconForEvent = (iconName: string) => {
     return (
-      <div className="flex-shrink-0 h-8 w-8 rounded-md bg-accent bg-opacity-10 flex items-center justify-center text-accent">
+      <div className="flex-shrink-0 h-8 w-8 rounded-md bg-accent/10 flex items-center justify-center text-accent shadow-sm">
         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={iconName} />
         </svg>

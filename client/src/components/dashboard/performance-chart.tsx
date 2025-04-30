@@ -37,11 +37,11 @@ export default function PerformanceChart({ data }: PerformanceChartProps) {
           {Object.entries(metrics).map(([key, { label }]) => (
             <Button
               key={key}
-              variant={activeMetric === key ? "secondary" : "ghost"}
+              variant={activeMetric === key ? "outline" : "ghost"}
               className={`${
                 activeMetric === key 
-                  ? "bg-accent bg-opacity-10 text-accent" 
-                  : "text-gray-500 hover:bg-gray-100"
+                  ? "bg-accent/10 text-accent border-accent/20" 
+                  : "text-gray-600 hover:bg-gray-100"
               } px-3 py-1 rounded-md text-sm font-medium`}
               onClick={() => handleMetricChange(key as MetricType)}
             >

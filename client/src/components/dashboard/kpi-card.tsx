@@ -63,7 +63,7 @@ export default function KpiCard({
             </div>
           )}
         </div>
-        <div className="bg-accent bg-opacity-10 p-3 rounded-lg">
+        <div className="bg-accent/10 p-3 rounded-lg shadow-sm">
           <Icon className="h-6 w-6 text-accent" />
         </div>
       </div>

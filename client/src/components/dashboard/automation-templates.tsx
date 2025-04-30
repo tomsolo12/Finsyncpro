@@ -23,7 +23,7 @@ export default function AutomationTemplates({
 }: AutomationTemplatesProps) {
   const getTemplateIcon = (iconPath: string) => {
     return (
-      <div className="bg-accent bg-opacity-10 p-2 rounded-md">
+      <div className="bg-accent/10 p-2 rounded-md shadow-sm">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           className="h-5 w-5 text-accent"
