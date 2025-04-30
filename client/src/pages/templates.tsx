@@ -3,81 +3,187 @@ import Sidebar from "@/components/layout/sidebar";
 import Header from "@/components/layout/header";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Loader2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter,
+  DialogClose 
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { 
+  Select, 
+  SelectTrigger, 
+  SelectValue, 
+  SelectContent, 
+  SelectItem 
+} from "@/components/ui/select";
+import { apiRequest } from "@/lib/queryClient";
+
+// Define template type
+interface Template {
+  id: number;
+  name: string;
+  description: string;
+  category: string;
+  tags: string[];
+  popularity: string;
+  createdBy: number;
+}
 
 export default function Templates() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All Templates");
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [newTemplate, setNewTemplate] = useState({
+    name: "",
+    description: "",
+    category: "",
+    tags: ""
+  });
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  // Template categories with counts
-  const categories = [
-    { name: "All Templates", count: 24, selected: true },
-    { name: "Accounting", count: 8, selected: false },
-    { name: "Compliance", count: 6, selected: false },
-    { name: "Reporting", count: 5, selected: false },
-    { name: "Budgeting", count: 3, selected: false },
-    { name: "Approvals", count: 2, selected: false },
-  ];
+  // Fetch templates from the API
+  const { data: templates, isLoading, error } = useQuery<Template[]>({
+    queryKey: ['/api/templates'],
+    queryFn: async () => {
+      const response = await fetch('/api/templates');
+      if (!response.ok) {
+        throw new Error('Failed to fetch templates');
+      }
+      return response.json() as Promise<Template[]>;
+    }
+  });
 
-  // Template data - in a real app this would come from an API
-  const templates = [
-    {
-      id: "1",
-      name: "Monthly Financial Close",
-      description: "Automates end-of-month accounting procedures and reconciliations.",
-      category: "Accounting",
-      popularity: "High",
-      tags: ["Accounting", "Month-End", "Reconciliation"],
-    },
-    {
-      id: "2",
-      name: "Expense Approval Workflow",
-      description: "Multi-level approval process for expense claims with automated notifications.",
-      category: "Approvals",
-      popularity: "High",
-      tags: ["Expenses", "Approvals", "Workflow"],
-    },
-    {
-      id: "3",
-      name: "Budget Variance Analysis",
-      description: "Compare actual vs budgeted figures with automated alerts for significant variances.",
-      category: "Budgeting",
-      popularity: "Medium",
-      tags: ["Budget", "Analysis", "Reporting"],
-    },
-    {
-      id: "4",
-      name: "Financial Statement Generator",
-      description: "Automatically compiles balance sheets, income statements, and cash flow statements.",
-      category: "Reporting",
-      popularity: "High",
-      tags: ["Financial Statements", "Reporting", "Compliance"],
-    },
-    {
-      id: "5",
-      name: "Tax Filing Preparation",
-      description: "Gathers and organizes data for quarterly and annual tax filings.",
-      category: "Compliance",
-      popularity: "Medium",
-      tags: ["Tax", "Compliance", "Quarterly"],
-    },
-    {
-      id: "6",
-      name: "Accounts Receivable Aging",
-      description: "Tracks and categorizes outstanding customer payments with automatic follow-up.",
-      category: "Accounting",
-      popularity: "Medium",
-      tags: ["AR", "Collections", "Cash Flow"],
-    },
-  ];
+  // Handle API errors
+  if (error) {
+    toast({
+      title: "Error loading templates",
+      description: (error as Error).message,
+      variant: "destructive",
+    });
+  }
 
-  const filteredTemplates = templates.filter(template => 
-    template.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    template.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    template.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  // Compute categories from templates
+  const categoryMap = new Map<string, number>();
+  
+  if (templates) {
+    // Start with "All Templates" category
+    categoryMap.set("All Templates", templates.length);
+    
+    // Add other categories from template data
+    templates.forEach((template: Template) => {
+      if (template.category) {
+        const count = categoryMap.get(template.category) || 0;
+        categoryMap.set(template.category, count + 1);
+      }
+    });
+  }
+  
+  const categories = Array.from(categoryMap).map(([name, count]) => ({
+    name,
+    count,
+    selected: name === selectedCategory
+  }));
+
+  const handleCategorySelect = (categoryName: string) => {
+    setSelectedCategory(categoryName);
+  };
+
+  // Create template mutation
+  const createTemplateMutation = useMutation({
+    mutationFn: async (templateData: { name: string, description: string, category: string, tags: string[] }) => {
+      const response = await apiRequest('POST', '/api/templates', templateData);
+      return response.json();
+    },
+    onSuccess: () => {
+      // Reset form
+      setNewTemplate({
+        name: "",
+        description: "",
+        category: "",
+        tags: ""
+      });
+      
+      // Close dialog
+      setCreateDialogOpen(false);
+      
+      // Show success toast
+      toast({
+        title: "Template created",
+        description: "Your custom template has been created successfully.",
+      });
+      
+      // Invalidate templates query to refetch
+      queryClient.invalidateQueries({ queryKey: ['/api/templates'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to create template",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Handle form submission
+  const handleCreateTemplate = () => {
+    // Validate form
+    if (!newTemplate.name) {
+      toast({
+        title: "Validation error",
+        description: "Template name is required",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (!newTemplate.category) {
+      toast({
+        title: "Validation error",
+        description: "Category is required",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Convert tags string to array
+    const tags = newTemplate.tags
+      ? newTemplate.tags.split(',').map(tag => tag.trim()).filter(Boolean)
+      : [];
+      
+    // Submit mutation
+    createTemplateMutation.mutate({
+      name: newTemplate.name,
+      description: newTemplate.description,
+      category: newTemplate.category,
+      tags
+    });
+  };
+  
+  // Filter templates based on search query and selected category
+  const filteredTemplates = templates 
+    ? templates.filter((template: Template) => 
+        // Filter by search query
+        (template.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        template.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (template.tags && template.tags.some((tag: string) => 
+          tag.toLowerCase().includes(searchQuery.toLowerCase())
+        ))) &&
+        // Filter by category
+        (selectedCategory === "All Templates" || template.category === selectedCategory)
+      )
+    : [];
 
   return (
     <div className="min-h-screen flex">
@@ -132,54 +238,80 @@ export default function Templates() {
                     <CardTitle className="text-lg">Categories</CardTitle>
                   </CardHeader>
                   <CardContent className="px-2">
-                    <div className="space-y-2">
-                      {categories.map(category => (
-                        <Button
-                          key={category.name}
-                          variant={category.selected ? "secondary" : "ghost"}
-                          className={`w-full justify-between ${category.selected ? 'bg-accent/10 text-accent' : ''}`}
-                        >
-                          {category.name}
-                          <Badge variant="secondary" className="ml-2">{category.count}</Badge>
-                        </Button>
-                      ))}
-                    </div>
+                    {isLoading ? (
+                      <div className="flex justify-center items-center py-4">
+                        <Loader2 className="h-8 w-8 animate-spin text-accent" />
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {categories.map(category => (
+                          <Button
+                            key={category.name}
+                            variant={category.selected ? "secondary" : "ghost"}
+                            className={`w-full justify-between ${category.selected ? 'bg-accent/10 text-accent' : ''}`}
+                            onClick={() => handleCategorySelect(category.name)}
+                          >
+                            {category.name}
+                            <Badge variant="secondary" className="ml-2">{category.count}</Badge>
+                          </Button>
+                        ))}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </div>
               
               {/* Templates Grid */}
               <div className="lg:col-span-3">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {filteredTemplates.map(template => (
-                    <Card key={template.id} className="hover:shadow-md transition-shadow duration-200">
-                      <CardHeader className="pb-2">
-                        <div className="flex justify-between items-start">
-                          <CardTitle className="text-lg">{template.name}</CardTitle>
-                          <Badge variant="outline" className="bg-accent/10 text-accent border-0">{template.category}</Badge>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <p className="text-sm text-gray-500 mb-4">{template.description}</p>
-                        <div className="flex flex-wrap gap-2 mb-4">
-                          {template.tags.map(tag => (
-                            <Badge key={tag} variant="secondary" className="bg-gray-100 text-secondary">
-                              {tag}
-                            </Badge>
-                          ))}
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-xs text-gray-500">
-                            Popularity: <span className="font-medium">{template.popularity}</span>
-                          </span>
-                          <Button className="text-accent bg-accent/10 hover:bg-accent hover:text-white">
-                            Use Template
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
+                {isLoading ? (
+                  <div className="flex justify-center items-center py-12">
+                    <Loader2 className="h-12 w-12 animate-spin text-accent" />
+                  </div>
+                ) : filteredTemplates.length === 0 ? (
+                  <div className="text-center py-12">
+                    <p className="text-lg text-gray-500">No templates found. Try a different search or category.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {filteredTemplates.map((template: Template) => (
+                      <Card key={template.id} className="hover:shadow-md transition-shadow duration-200">
+                        <CardHeader className="pb-2">
+                          <div className="flex justify-between items-start">
+                            <CardTitle className="text-lg">{template.name}</CardTitle>
+                            <Badge variant="outline" className="bg-accent/10 text-accent border-0">{template.category}</Badge>
+                          </div>
+                        </CardHeader>
+                        <CardContent>
+                          <p className="text-sm text-gray-500 mb-4">{template.description}</p>
+                          <div className="flex flex-wrap gap-2 mb-4">
+                            {template.tags && template.tags.map((tag: string) => (
+                              <Badge key={tag} variant="secondary" className="bg-gray-100 text-secondary">
+                                {tag}
+                              </Badge>
+                            ))}
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-xs text-gray-500">
+                              Popularity: <span className="font-medium">{template.popularity}</span>
+                            </span>
+                            <Button 
+                              className="text-accent bg-accent/10 hover:bg-accent hover:text-white"
+                              onClick={() => {
+                                // In a real app, this would start creating a workflow from this template
+                                toast({
+                                  title: "Template selected",
+                                  description: `You selected the ${template.name} template.`,
+                                });
+                              }}
+                            >
+                              Use Template
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
