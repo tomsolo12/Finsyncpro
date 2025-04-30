@@ -20,15 +20,15 @@ export default function AutomationStatus({ automations, onViewAll }: AutomationS
   const getStatusBadge = (status: AutomationStatus['status']) => {
     switch (status) {
       case 'active':
-        return <Badge variant="outline" className="bg-success bg-opacity-10 text-success border-0">Active</Badge>;
+        return <Badge variant="outline" className="bg-success/10 text-success border-success/20">Active</Badge>;
       case 'in_progress':
-        return <Badge variant="outline" className="bg-accent bg-opacity-10 text-accent border-0">In Progress</Badge>;
+        return <Badge variant="outline" className="bg-accent/10 text-accent border-accent/20">In Progress</Badge>;
       case 'scheduled':
-        return <Badge variant="outline" className="bg-gray-200 text-gray-500 border-0">Scheduled</Badge>;
+        return <Badge variant="outline" className="bg-gray-100 text-gray-500 border-gray-200">Scheduled</Badge>;
       case 'paused':
-        return <Badge variant="outline" className="bg-gray-200 text-gray-500 border-0">Paused</Badge>;
+        return <Badge variant="outline" className="bg-gray-100 text-gray-500 border-gray-200">Paused</Badge>;
       default:
-        return <Badge variant="outline" className="bg-gray-200 text-gray-500 border-0">Unknown</Badge>;
+        return <Badge variant="outline" className="bg-gray-100 text-gray-500 border-gray-200">Unknown</Badge>;
     }
   };
 

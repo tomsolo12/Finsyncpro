@@ -47,15 +47,15 @@ export default function RecentEvents({ events }: RecentEventsProps) {
   const getStatusBadge = (status: Event['status']) => {
     switch (status) {
       case 'completed':
-        return <Badge variant="outline" className="bg-success bg-opacity-10 text-success border-0">Completed</Badge>;
+        return <Badge variant="outline" className="bg-success/10 text-success border-success/20">Completed</Badge>;
       case 'in_progress':
-        return <Badge variant="outline" className="bg-accent bg-opacity-10 text-accent border-0">In Progress</Badge>;
+        return <Badge variant="outline" className="bg-accent/10 text-accent border-accent/20">In Progress</Badge>;
       case 'failed':
-        return <Badge variant="outline" className="bg-error bg-opacity-10 text-error border-0">Failed</Badge>;
+        return <Badge variant="outline" className="bg-error/10 text-error border-error/20">Failed</Badge>;
       case 'pending':
-        return <Badge variant="outline" className="bg-gray-200 text-gray-500 border-0">Pending</Badge>;
+        return <Badge variant="outline" className="bg-gray-100 text-gray-500 border-gray-200">Pending</Badge>;
       default:
-        return <Badge variant="outline" className="bg-gray-200 text-gray-500 border-0">Unknown</Badge>;
+        return <Badge variant="outline" className="bg-gray-100 text-gray-500 border-gray-200">Unknown</Badge>;
     }
   };
 
