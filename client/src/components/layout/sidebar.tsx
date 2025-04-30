@@ -42,51 +42,39 @@ export default function Sidebar() {
       <nav className="p-4">
         <ul>
           <li className="mb-1">
-            <Link href="/">
-              <a className={`sidebar-item ${isActive("/") ? "active" : ""}`}>
-                <LayoutDashboard className="sidebar-icon" />
-                Dashboard
-              </a>
+            <Link href="/" className={`sidebar-item ${isActive("/") ? "active" : ""}`}>
+              <LayoutDashboard className="sidebar-icon" />
+              Dashboard
             </Link>
           </li>
           <li className="mb-1">
-            <Link href="/templates">
-              <a className={`sidebar-item ${isActive("/templates") ? "active" : ""}`}>
-                <FileSpreadsheet className="sidebar-icon" />
-                Templates
-              </a>
+            <Link href="/templates" className={`sidebar-item ${isActive("/templates") ? "active" : ""}`}>
+              <FileSpreadsheet className="sidebar-icon" />
+              Templates
             </Link>
           </li>
           <li className="mb-1">
-            <Link href="/workflows">
-              <a className={`sidebar-item ${isActive("/workflows") ? "active" : ""}`}>
-                <GitGraph className="sidebar-icon" />
-                Workflows
-              </a>
+            <Link href="/workflows" className={`sidebar-item ${isActive("/workflows") ? "active" : ""}`}>
+              <GitGraph className="sidebar-icon" />
+              Workflows
             </Link>
           </li>
           <li className="mb-1">
-            <Link href="/reports">
-              <a className={`sidebar-item ${isActive("/reports") ? "active" : ""}`}>
-                <BarChart3 className="sidebar-icon" />
-                Reports
-              </a>
+            <Link href="/reports" className={`sidebar-item ${isActive("/reports") ? "active" : ""}`}>
+              <BarChart3 className="sidebar-icon" />
+              Reports
             </Link>
           </li>
           <li className="mb-1">
-            <Link href="/audit-trail">
-              <a className={`sidebar-item ${isActive("/audit-trail") ? "active" : ""}`}>
-                <History className="sidebar-icon" />
-                Audit Trail
-              </a>
+            <Link href="/audit-trail" className={`sidebar-item ${isActive("/audit-trail") ? "active" : ""}`}>
+              <History className="sidebar-icon" />
+              Audit Trail
             </Link>
           </li>
           <li className="mb-1">
-            <Link href="/settings">
-              <a className={`sidebar-item ${isActive("/settings") ? "active" : ""}`}>
-                <Settings className="sidebar-icon" />
-                Settings
-              </a>
+            <Link href="/settings" className={`sidebar-item ${isActive("/settings") ? "active" : ""}`}>
+              <Settings className="sidebar-icon" />
+              Settings
             </Link>
           </li>
         </ul>

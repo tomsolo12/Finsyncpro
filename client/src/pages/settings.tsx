@@ -29,7 +29,8 @@ import {
   Building, 
   Share2, 
   Shield,
-  ChevronRight
+  ChevronRight,
+  Plus
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
