@@ -1,4 +1,4 @@
-import { users, type User, type InsertUser, type Workflow } from "@shared/schema";
+import { users, type User, type InsertUser, type Workflow, type Template } from "@shared/schema";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 
@@ -20,6 +20,14 @@ export interface IStorage {
   updateWorkflow(id: number, workflowData: Partial<Workflow>): Promise<Workflow | undefined>;
   deleteWorkflow(id: number): Promise<boolean>;
   
+  // Template operations
+  getTemplate(id: number): Promise<Template | undefined>;
+  getAllTemplates(): Promise<Template[]>;
+  getTemplatesByCategory(category: string): Promise<Template[]>;
+  createTemplate(template: Partial<Template>): Promise<Template>;
+  updateTemplate(id: number, templateData: Partial<Template>): Promise<Template | undefined>;
+  deleteTemplate(id: number): Promise<boolean>;
+  
   // Workflow step operations
   getAllWorkflowSteps(): Promise<any[]>;
   
@@ -30,17 +38,21 @@ export interface IStorage {
 export class MemStorage implements IStorage {
   private users: Map<number, User>;
   private workflows: Map<number, Workflow>;
+  private templates: Map<number, Template>;
   private workflowSteps: any[];
   currentId: number;
   workflowId: number;
+  templateId: number;
   sessionStore: any; // Using any to fix type issues
 
   constructor() {
     this.users = new Map();
     this.workflows = new Map();
+    this.templates = new Map();
     this.workflowSteps = [];
     this.currentId = 1;
     this.workflowId = 1;
+    this.templateId = 1;
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000, // prune expired entries every 24h
     });
@@ -54,6 +66,71 @@ export class MemStorage implements IStorage {
     
     // Initialize workflow steps
     this.initWorkflowSteps();
+    
+    // Initialize default templates
+    this.initTemplates();
+  }
+  
+  // Initialize predefined templates
+  private initTemplates() {
+    const templates = [
+      {
+        name: "Monthly Financial Close",
+        description: "Automates end-of-month accounting procedures and reconciliations.",
+        category: "Accounting",
+        tags: ["Accounting", "Month-End", "Reconciliation"],
+        createdBy: 1
+      },
+      {
+        name: "Expense Approval Workflow",
+        description: "Multi-level approval process for expense claims with automated notifications.",
+        category: "Approvals",
+        tags: ["Expenses", "Approvals", "Workflow"],
+        createdBy: 1
+      },
+      {
+        name: "Budget Variance Analysis",
+        description: "Compare actual vs budgeted figures with automated alerts for significant variances.",
+        category: "Budgeting",
+        tags: ["Budget", "Analysis", "Reporting"],
+        createdBy: 1
+      },
+      {
+        name: "Financial Statement Generator",
+        description: "Automatically compiles balance sheets, income statements, and cash flow statements.",
+        category: "Reporting",
+        tags: ["Financial Statements", "Reporting", "Compliance"],
+        createdBy: 1
+      },
+      {
+        name: "Tax Filing Preparation",
+        description: "Gathers and organizes data for quarterly and annual tax filings.",
+        category: "Compliance",
+        tags: ["Tax", "Compliance", "Quarterly"],
+        createdBy: 1
+      },
+      {
+        name: "Accounts Receivable Aging",
+        description: "Tracks and categorizes outstanding customer payments with automatic follow-up.",
+        category: "Accounting",
+        tags: ["AR", "Collections", "Cash Flow"],
+        createdBy: 1
+      }
+    ];
+    
+    templates.forEach(template => {
+      const id = this.templateId++;
+      const newTemplate = {
+        id,
+        name: template.name,
+        description: template.description || "",
+        category: template.category || "Other",
+        tags: template.tags || [],
+        createdBy: template.createdBy || 1
+      } as Template;
+      
+      this.templates.set(id, newTemplate);
+    });
   }
   
   // Initialize predefined workflow steps
@@ -290,6 +367,53 @@ export class MemStorage implements IStorage {
   
   async getAllWorkflowSteps(): Promise<any[]> {
     return this.workflowSteps;
+  }
+  
+  // Template methods
+  async getTemplate(id: number): Promise<Template | undefined> {
+    return this.templates.get(id);
+  }
+  
+  async getAllTemplates(): Promise<Template[]> {
+    return Array.from(this.templates.values());
+  }
+  
+  async getTemplatesByCategory(category: string): Promise<Template[]> {
+    return Array.from(this.templates.values()).filter(
+      template => template.category === category
+    );
+  }
+  
+  async createTemplate(template: Partial<Template>): Promise<Template> {
+    const id = this.templateId++;
+    
+    // Create a complete template object with defaults
+    const newTemplate = {
+      id,
+      name: template.name || "Untitled Template",
+      description: template.description || "",
+      category: template.category || "Other",
+      tags: template.tags || [],
+      createdBy: template.createdBy || 1
+    } as Template;
+    
+    this.templates.set(id, newTemplate);
+    return newTemplate;
+  }
+  
+  async updateTemplate(id: number, templateData: Partial<Template>): Promise<Template | undefined> {
+    const existingTemplate = this.templates.get(id);
+    if (!existingTemplate) {
+      return undefined;
+    }
+    
+    const updatedTemplate = { ...existingTemplate, ...templateData };
+    this.templates.set(id, updatedTemplate);
+    return updatedTemplate;
+  }
+  
+  async deleteTemplate(id: number): Promise<boolean> {
+    return this.templates.delete(id);
   }
 }
 

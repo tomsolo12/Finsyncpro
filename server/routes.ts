@@ -186,60 +186,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Templates API
-  app.get("/api/templates", isAuthenticated, (req, res) => {
-    // In a real app, this would fetch templates from a database
-    const templates = [
-      {
-        id: "1",
-        name: "Monthly Financial Close",
-        description: "Automates end-of-month accounting procedures and reconciliations.",
-        category: "Accounting",
-        popularity: "High",
-        tags: ["Accounting", "Month-End", "Reconciliation"],
-      },
-      {
-        id: "2",
-        name: "Expense Approval Workflow",
-        description: "Multi-level approval process for expense claims with automated notifications.",
-        category: "Approvals",
-        popularity: "High",
-        tags: ["Expenses", "Approvals", "Workflow"],
-      },
-      {
-        id: "3",
-        name: "Budget Variance Analysis",
-        description: "Compare actual vs budgeted figures with automated alerts for significant variances.",
-        category: "Budgeting",
-        popularity: "Medium",
-        tags: ["Budget", "Analysis", "Reporting"],
-      },
-      {
-        id: "4",
-        name: "Financial Statement Generator",
-        description: "Automatically compiles balance sheets, income statements, and cash flow statements.",
-        category: "Reporting",
-        popularity: "High",
-        tags: ["Financial Statements", "Reporting", "Compliance"],
-      },
-      {
-        id: "5",
-        name: "Tax Filing Preparation",
-        description: "Gathers and organizes data for quarterly and annual tax filings.",
-        category: "Compliance",
-        popularity: "Medium",
-        tags: ["Tax", "Compliance", "Quarterly"],
-      },
-      {
-        id: "6",
-        name: "Accounts Receivable Aging",
-        description: "Tracks and categorizes outstanding customer payments with automatic follow-up.",
-        category: "Accounting",
-        popularity: "Medium",
-        tags: ["AR", "Collections", "Cash Flow"],
+  
+  // Get all templates
+  app.get("/api/templates", isAuthenticated, async (req, res) => {
+    try {
+      let templates;
+      if (req.query.category) {
+        templates = await storage.getTemplatesByCategory(req.query.category as string);
+      } else {
+        templates = await storage.getAllTemplates();
       }
-    ];
-    
-    res.json(templates);
+      
+      // Add popularity field to templates based on some business logic
+      // In this case, we'll just set it randomly as "High" or "Medium"
+      const templatesWithPopularity = templates.map(template => {
+        return {
+          ...template,
+          popularity: Math.random() > 0.5 ? "High" : "Medium"
+        };
+      });
+      
+      res.json(templatesWithPopularity);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch templates" });
+    }
+  });
+  
+  // Get template by ID
+  app.get("/api/templates/:id", isAuthenticated, async (req, res) => {
+    try {
+      const template = await storage.getTemplate(parseInt(req.params.id));
+      if (!template) {
+        return res.status(404).json({ error: "Template not found" });
+      }
+      res.json({
+        ...template,
+        popularity: Math.random() > 0.5 ? "High" : "Medium"
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch template" });
+    }
+  });
+  
+  // Create a new template
+  app.post("/api/templates", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const template = await storage.createTemplate({
+        ...req.body,
+        createdBy: userId
+      });
+      res.status(201).json(template);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create template" });
+    }
+  });
+  
+  // Update template
+  app.put("/api/templates/:id", isAuthenticated, async (req, res) => {
+    try {
+      const templateId = parseInt(req.params.id);
+      const userId = (req.user as any).id;
+      
+      const existingTemplate = await storage.getTemplate(templateId);
+      if (!existingTemplate) {
+        return res.status(404).json({ error: "Template not found" });
+      }
+      
+      // Check if the user has permissions to edit this template
+      if (existingTemplate.createdBy !== userId && (req.user as any).role !== 'admin') {
+        return res.status(403).json({ error: "You don't have permission to edit this template" });
+      }
+      
+      const template = await storage.updateTemplate(templateId, req.body);
+      res.json(template);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update template" });
+    }
+  });
+  
+  // Delete template
+  app.delete("/api/templates/:id", isAuthenticated, async (req, res) => {
+    try {
+      const templateId = parseInt(req.params.id);
+      const userId = (req.user as any).id;
+      
+      const existingTemplate = await storage.getTemplate(templateId);
+      if (!existingTemplate) {
+        return res.status(404).json({ error: "Template not found" });
+      }
+      
+      // Check if the user has permissions to delete this template
+      if (existingTemplate.createdBy !== userId && (req.user as any).role !== 'admin') {
+        return res.status(403).json({ error: "You don't have permission to delete this template" });
+      }
+      
+      const success = await storage.deleteTemplate(templateId);
+      if (success) {
+        res.status(204).send();
+      } else {
+        res.status(500).json({ error: "Failed to delete template" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete template" });
+    }
   });
 
   // Workflows API
