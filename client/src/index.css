@@ -71,7 +71,7 @@
   }
   
   .sidebar-item.active {
-    @apply bg-accent bg-opacity-10 text-accent;
+    @apply bg-accent/10 text-accent border-l-2 border-accent;
   }
   
   .sidebar-icon {
