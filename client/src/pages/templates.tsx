@@ -209,11 +209,101 @@ export default function Templates() {
             <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between">
               <h1 className="text-2xl font-semibold text-primary">Automation Templates</h1>
               <div className="mt-3 md:mt-0 flex space-x-3">
-                <Button className="inline-flex items-center">
+                <Button 
+                  className="inline-flex items-center"
+                  onClick={() => setCreateDialogOpen(true)}
+                >
                   <Plus className="h-4 w-4 mr-2" />
                   Create Custom Template
                 </Button>
               </div>
+              
+              {/* Create Template Dialog */}
+              <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+                <DialogContent className="sm:max-w-[500px]">
+                  <DialogHeader>
+                    <DialogTitle>Create Custom Template</DialogTitle>
+                    <DialogDescription>
+                      Create a new automation template to streamline your financial workflows.
+                    </DialogDescription>
+                  </DialogHeader>
+                  
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="name">Template Name <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="name"
+                        placeholder="e.g., Monthly Financial Close"
+                        value={newTemplate.name}
+                        onChange={(e) => setNewTemplate({...newTemplate, name: e.target.value})}
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="description">Description</Label>
+                      <Textarea
+                        id="description"
+                        placeholder="Describe what this template does..."
+                        value={newTemplate.description}
+                        onChange={(e) => setNewTemplate({...newTemplate, description: e.target.value})}
+                        className="min-h-[100px]"
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="category">Category <span className="text-red-500">*</span></Label>
+                      <Select 
+                        value={newTemplate.category}
+                        onValueChange={(value) => setNewTemplate({...newTemplate, category: value})}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Accounting">Accounting</SelectItem>
+                          <SelectItem value="Compliance">Compliance</SelectItem>
+                          <SelectItem value="Reporting">Reporting</SelectItem>
+                          <SelectItem value="Budgeting">Budgeting</SelectItem>
+                          <SelectItem value="Approvals">Approvals</SelectItem>
+                          <SelectItem value="Other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="tags">Tags (comma-separated)</Label>
+                      <Input
+                        id="tags"
+                        placeholder="e.g., finance, monthly, reconciliation"
+                        value={newTemplate.tags}
+                        onChange={(e) => setNewTemplate({...newTemplate, tags: e.target.value})}
+                      />
+                      <p className="text-sm text-gray-500">Add tags to help organize and find your templates</p>
+                    </div>
+                  </div>
+                  
+                  <DialogFooter>
+                    <Button
+                      variant="outline"
+                      onClick={() => setCreateDialogOpen(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      type="submit" 
+                      onClick={handleCreateTemplate}
+                      disabled={createTemplateMutation.isPending}
+                    >
+                      {createTemplateMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Creating...
+                        </>
+                      ) : "Create Template"}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </div>
             
             {/* Search and Filters */}
