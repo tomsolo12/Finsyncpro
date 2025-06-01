@@ -1,8 +1,11 @@
-import { users, type User, type InsertUser, type Workflow, type Template } from "@shared/schema";
+import { users, workflows, templates, type User, type InsertUser, type Workflow, type Template } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 import session from "express-session";
-import createMemoryStore from "memorystore";
+import connectPg from "connect-pg-simple";
+import { pool } from "./db";
 
-const MemoryStore = createMemoryStore(session);
+const PostgresSessionStore = connectPg(session);
 
 export interface IStorage {
   // User operations
@@ -32,389 +35,177 @@ export interface IStorage {
   getAllWorkflowSteps(): Promise<any[]>;
   
   // Session store for authentication
-  sessionStore: any; // Using any type to avoid TS issues
+  sessionStore: session.SessionStore;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private workflows: Map<number, Workflow>;
-  private templates: Map<number, Template>;
-  private workflowSteps: any[];
-  currentId: number;
-  workflowId: number;
-  templateId: number;
-  sessionStore: any; // Using any to fix type issues
+export class DatabaseStorage implements IStorage {
+  sessionStore: session.SessionStore;
 
   constructor() {
-    this.users = new Map();
-    this.workflows = new Map();
-    this.templates = new Map();
-    this.workflowSteps = [];
-    this.currentId = 1;
-    this.workflowId = 1;
-    this.templateId = 1;
-    this.sessionStore = new MemoryStore({
-      checkPeriod: 86400000, // prune expired entries every 24h
+    this.sessionStore = new PostgresSessionStore({ 
+      pool, 
+      createTableIfMissing: true 
     });
-    
-    // Create default admin user for demo purposes
-    this.createUser({
-      username: "admin",
-      password: "admin123", // This would be hashed in a real implementation
-      role: "admin"
-    });
-    
-    // Initialize workflow steps
-    this.initWorkflowSteps();
-    
-    // Initialize default templates
-    this.initTemplates();
-  }
-  
-  // Initialize predefined templates
-  private initTemplates() {
-    const templates = [
-      {
-        name: "Monthly Financial Close",
-        description: "Automates end-of-month accounting procedures and reconciliations.",
-        category: "Accounting",
-        tags: ["Accounting", "Month-End", "Reconciliation"],
-        createdBy: 1
-      },
-      {
-        name: "Expense Approval Workflow",
-        description: "Multi-level approval process for expense claims with automated notifications.",
-        category: "Approvals",
-        tags: ["Expenses", "Approvals", "Workflow"],
-        createdBy: 1
-      },
-      {
-        name: "Budget Variance Analysis",
-        description: "Compare actual vs budgeted figures with automated alerts for significant variances.",
-        category: "Budgeting",
-        tags: ["Budget", "Analysis", "Reporting"],
-        createdBy: 1
-      },
-      {
-        name: "Financial Statement Generator",
-        description: "Automatically compiles balance sheets, income statements, and cash flow statements.",
-        category: "Reporting",
-        tags: ["Financial Statements", "Reporting", "Compliance"],
-        createdBy: 1
-      },
-      {
-        name: "Tax Filing Preparation",
-        description: "Gathers and organizes data for quarterly and annual tax filings.",
-        category: "Compliance",
-        tags: ["Tax", "Compliance", "Quarterly"],
-        createdBy: 1
-      },
-      {
-        name: "Accounts Receivable Aging",
-        description: "Tracks and categorizes outstanding customer payments with automatic follow-up.",
-        category: "Accounting",
-        tags: ["AR", "Collections", "Cash Flow"],
-        createdBy: 1
-      }
-    ];
-    
-    templates.forEach(template => {
-      const id = this.templateId++;
-      const newTemplate = {
-        id,
-        name: template.name,
-        description: template.description || "",
-        category: template.category || "Other",
-        tags: template.tags || [],
-        createdBy: template.createdBy || 1
-      } as Template;
-      
-      this.templates.set(id, newTemplate);
-    });
-  }
-  
-  // Initialize predefined workflow steps
-  private initWorkflowSteps() {
-    this.workflowSteps = [
-      {
-        id: 1,
-        name: "Schedule Trigger",
-        type: "trigger",
-        description: "Starts the workflow on a scheduled basis",
-        category: "Triggers",
-        icon: "Clock",
-        config: {
-          schedule: {
-            type: "string",
-            label: "Schedule",
-            description: "Cron expression or frequency",
-            default: "0 9 * * 1-5"
-          }
-        }
-      },
-      {
-        id: 2,
-        name: "Email Trigger",
-        type: "trigger",
-        description: "Starts the workflow when an email is received",
-        category: "Triggers",
-        icon: "Mail",
-        config: {
-          emailFilter: {
-            type: "string",
-            label: "Email Filter",
-            description: "Filter for incoming emails",
-            default: ""
-          }
-        }
-      },
-      {
-        id: 3,
-        name: "File Import",
-        type: "action",
-        description: "Import data from Excel, CSV, or other file formats",
-        category: "Data",
-        icon: "FileSpreadsheet",
-        config: {
-          fileType: {
-            type: "select",
-            label: "File Type",
-            options: ["Excel", "CSV", "PDF", "XML"],
-            default: "Excel"
-          },
-          location: {
-            type: "string",
-            label: "File Location",
-            default: ""
-          }
-        }
-      },
-      {
-        id: 4,
-        name: "Database Query",
-        type: "action",
-        description: "Execute a database query",
-        category: "Data",
-        icon: "Database",
-        config: {
-          query: {
-            type: "text",
-            label: "SQL Query",
-            default: "SELECT * FROM table"
-          }
-        }
-      },
-      {
-        id: 5,
-        name: "Email Notification",
-        type: "notification",
-        description: "Send an email notification",
-        category: "Notifications",
-        icon: "Mail",
-        config: {
-          recipients: {
-            type: "string",
-            label: "Recipients",
-            default: ""
-          },
-          subject: {
-            type: "string",
-            label: "Subject",
-            default: ""
-          },
-          body: {
-            type: "text",
-            label: "Body",
-            default: ""
-          }
-        }
-      },
-      {
-        id: 6,
-        name: "Condition",
-        type: "condition",
-        description: "Add a conditional branch in the workflow",
-        category: "Flow Control",
-        icon: "GitBranch",
-        config: {
-          condition: {
-            type: "string",
-            label: "Condition",
-            default: ""
-          }
-        }
-      },
-      {
-        id: 7,
-        name: "Data Transform",
-        type: "dataTransform",
-        description: "Transform data format or structure",
-        category: "Data",
-        icon: "RefreshCw",
-        config: {
-          transformation: {
-            type: "text",
-            label: "Transformation Script",
-            default: ""
-          }
-        }
-      },
-      {
-        id: 8,
-        name: "Approval Request",
-        type: "action",
-        description: "Request approval from specified users",
-        category: "Flow Control",
-        icon: "CheckSquare",
-        config: {
-          approvers: {
-            type: "string",
-            label: "Approvers",
-            default: ""
-          },
-          message: {
-            type: "text",
-            label: "Request Message",
-            default: ""
-          }
-        }
-      }
-    ];
   }
 
+  // User operations
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentId++;
-    const role = insertUser.role || 'analyst'; // Default role if not provided
-    const user: User = { ...insertUser, id, role };
-    this.users.set(id, user);
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
     return user;
   }
 
   async getAllUsers(): Promise<User[]> {
-    return Array.from(this.users.values());
+    return await db.select().from(users);
   }
 
   async updateUser(id: number, userData: Partial<User>): Promise<User | undefined> {
-    const existingUser = this.users.get(id);
-    if (!existingUser) {
-      return undefined;
-    }
-    
-    const updatedUser = { ...existingUser, ...userData };
-    this.users.set(id, updatedUser);
-    return updatedUser;
+    const [user] = await db
+      .update(users)
+      .set(userData)
+      .where(eq(users.id, id))
+      .returning();
+    return user || undefined;
   }
 
   async deleteUser(id: number): Promise<boolean> {
-    return this.users.delete(id);
+    const result = await db.delete(users).where(eq(users.id, id));
+    return result.rowCount > 0;
   }
-  
-  // Workflow methods
+
+  // Workflow operations
   async getWorkflow(id: number): Promise<Workflow | undefined> {
-    return this.workflows.get(id);
+    const [workflow] = await db.select().from(workflows).where(eq(workflows.id, id));
+    return workflow || undefined;
   }
-  
+
   async getAllWorkflows(): Promise<Workflow[]> {
-    return Array.from(this.workflows.values());
+    return await db.select().from(workflows);
   }
-  
-  async createWorkflow(workflow: Partial<Workflow>): Promise<Workflow> {
-    const id = this.workflowId++;
-    const now = new Date().toISOString();
-    const defaultConfig = { nodes: [], edges: [] };
-    
-    // Create a complete workflow object with defaults
-    const newWorkflow = {
-      id,
-      name: workflow.name || "Untitled Workflow",
-      description: workflow.description || "",
-      status: workflow.status || "scheduled",
-      progress: workflow.progress || 0,
-      nextRun: workflow.nextRun || "Not scheduled",
-      lastRun: workflow.lastRun || "Never",
-      createdBy: workflow.createdBy || 1,
-      config: workflow.config || defaultConfig
-    } as Workflow;
-    
-    this.workflows.set(id, newWorkflow);
-    return newWorkflow;
+
+  async createWorkflow(workflowData: Partial<Workflow>): Promise<Workflow> {
+    const [workflow] = await db
+      .insert(workflows)
+      .values({
+        name: workflowData.name || "",
+        description: workflowData.description,
+        status: workflowData.status || "scheduled",
+        progress: workflowData.progress || 0,
+        nextRun: workflowData.nextRun,
+        lastRun: workflowData.lastRun,
+        createdBy: workflowData.createdBy,
+        config: workflowData.config,
+      })
+      .returning();
+    return workflow;
   }
-  
+
   async updateWorkflow(id: number, workflowData: Partial<Workflow>): Promise<Workflow | undefined> {
-    const existingWorkflow = this.workflows.get(id);
-    if (!existingWorkflow) {
-      return undefined;
-    }
-    
-    const updatedWorkflow = { ...existingWorkflow, ...workflowData };
-    this.workflows.set(id, updatedWorkflow);
-    return updatedWorkflow;
+    const [workflow] = await db
+      .update(workflows)
+      .set({ ...workflowData, updatedAt: new Date() })
+      .where(eq(workflows.id, id))
+      .returning();
+    return workflow || undefined;
   }
-  
+
   async deleteWorkflow(id: number): Promise<boolean> {
-    return this.workflows.delete(id);
+    const result = await db.delete(workflows).where(eq(workflows.id, id));
+    return result.rowCount > 0;
   }
-  
-  async getAllWorkflowSteps(): Promise<any[]> {
-    return this.workflowSteps;
-  }
-  
-  // Template methods
+
+  // Template operations
   async getTemplate(id: number): Promise<Template | undefined> {
-    return this.templates.get(id);
+    const [template] = await db.select().from(templates).where(eq(templates.id, id));
+    return template || undefined;
   }
-  
+
   async getAllTemplates(): Promise<Template[]> {
-    return Array.from(this.templates.values());
+    return await db.select().from(templates);
   }
-  
+
   async getTemplatesByCategory(category: string): Promise<Template[]> {
-    return Array.from(this.templates.values()).filter(
-      template => template.category === category
-    );
+    return await db.select().from(templates).where(eq(templates.category, category));
   }
-  
-  async createTemplate(template: Partial<Template>): Promise<Template> {
-    const id = this.templateId++;
-    
-    // Create a complete template object with defaults
-    const newTemplate = {
-      id,
-      name: template.name || "Untitled Template",
-      description: template.description || "",
-      category: template.category || "Other",
-      tags: template.tags || [],
-      createdBy: template.createdBy || 1
-    } as Template;
-    
-    this.templates.set(id, newTemplate);
-    return newTemplate;
+
+  async createTemplate(templateData: Partial<Template>): Promise<Template> {
+    const [template] = await db
+      .insert(templates)
+      .values({
+        name: templateData.name || "",
+        description: templateData.description,
+        category: templateData.category,
+        tags: templateData.tags,
+        createdBy: templateData.createdBy,
+      })
+      .returning();
+    return template;
   }
-  
+
   async updateTemplate(id: number, templateData: Partial<Template>): Promise<Template | undefined> {
-    const existingTemplate = this.templates.get(id);
-    if (!existingTemplate) {
-      return undefined;
-    }
-    
-    const updatedTemplate = { ...existingTemplate, ...templateData };
-    this.templates.set(id, updatedTemplate);
-    return updatedTemplate;
+    const [template] = await db
+      .update(templates)
+      .set({ ...templateData, updatedAt: new Date() })
+      .where(eq(templates.id, id))
+      .returning();
+    return template || undefined;
   }
-  
+
   async deleteTemplate(id: number): Promise<boolean> {
-    return this.templates.delete(id);
+    const result = await db.delete(templates).where(eq(templates.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Workflow step operations
+  async getAllWorkflowSteps(): Promise<any[]> {
+    // Return hardcoded workflow steps for now - these could be stored in DB later
+    return [
+      {
+        id: "trigger-webhook",
+        name: "Webhook Trigger",
+        type: "trigger",
+        category: "triggers",
+        description: "Triggers workflow when a webhook is received",
+        icon: "globe"
+      },
+      {
+        id: "action-email",
+        name: "Send Email",
+        type: "action", 
+        category: "notifications",
+        description: "Send an email notification",
+        icon: "mail"
+      },
+      {
+        id: "condition-amount",
+        name: "Amount Check",
+        type: "condition",
+        category: "conditions", 
+        description: "Check if amount meets criteria",
+        icon: "dollar-sign"
+      },
+      {
+        id: "transform-data",
+        name: "Transform Data",
+        type: "dataTransform",
+        category: "data",
+        description: "Transform and format data",
+        icon: "shuffle"
+      }
+    ];
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
