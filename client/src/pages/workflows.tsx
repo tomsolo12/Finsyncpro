@@ -5,68 +5,49 @@ import Header from "@/components/layout/header";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Plus, Calendar, Clock, CheckCircle, AlertCircle, PauseCircle } from "lucide-react";
+import { Plus, Calendar, Clock, CheckCircle, AlertCircle, PauseCircle, Loader2 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+
+interface Workflow {
+  id: string;
+  name: string;
+  status: string;
+  progress: number;
+  nextRun: string;
+  lastRun: string;
+  createdBy: string;
+  description: string;
+}
 
 export default function Workflows() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("all");
   const [, navigate] = useLocation();
-  
-  // Workflow data - in a real app this would come from an API
-  const workflows = [
-    {
-      id: "1",
-      name: "Monthly Financial Close",
-      status: "active",
-      progress: 70,
-      nextRun: "June 30, 2023",
-      lastRun: "May 31, 2023",
-      createdBy: "Sarah Johnson",
-      description: "End-to-end month close process including account reconciliations, journal entries, and financial statement generation.",
-    },
-    {
-      id: "2",
-      name: "Expense Approval Workflow",
-      status: "in_progress",
-      progress: 45,
-      nextRun: "On demand",
-      lastRun: "Today, 9:15 AM",
-      createdBy: "Mark Wilson",
-      description: "Multi-step approval workflow for expenses over $500 with role-based routing and notifications.",
-    },
-    {
-      id: "3",
-      name: "Budget Variance Analysis",
-      status: "scheduled",
-      progress: 0,
-      nextRun: "Friday, June 16, 2023",
-      lastRun: "Friday, June 9, 2023",
-      createdBy: "Thomas Baker",
-      description: "Weekly automated comparison of actual expenses to budgeted amounts with variance calculations and anomaly detection.",
-    },
-    {
-      id: "4",
-      name: "Accounts Receivable Aging",
-      status: "paused",
-      progress: 0,
-      nextRun: "Paused",
-      lastRun: "May 25, 2023",
-      createdBy: "Emily Chen",
-      description: "Daily analysis of outstanding receivables with automated follow-up email sequences for past due accounts.",
-    },
-    {
-      id: "5",
-      name: "Bank Statement Reconciliation",
-      status: "failed",
-      progress: 30,
-      nextRun: "June 15, 2023",
-      lastRun: "June 8, 2023 (Failed)",
-      createdBy: "Michael Rodriguez",
-      description: "Weekly reconciliation of transactions between bank statements and accounting system with discrepancy alerts.",
-    },
-  ];
+  const { toast } = useToast();
+
+  // Fetch workflows from the API
+  const { data: workflows, isLoading, error } = useQuery<Workflow[]>({
+    queryKey: ['/api/workflows'],
+    queryFn: async () => {
+      const response = await fetch('/api/workflows');
+      if (!response.ok) {
+        throw new Error('Failed to fetch workflows');
+      }
+      return response.json() as Promise<Workflow[]>;
+    }
+  });
+
+  // Handle API errors
+  if (error) {
+    toast({
+      title: "Error loading workflows",
+      description: (error as Error).message,
+      variant: "destructive",
+    });
+  }
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -88,23 +69,23 @@ export default function Workflows() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "active":
-        return <Badge className="bg-success/20 text-success">Active</Badge>;
+        return <Badge className="bg-green-100 text-green-800 border-green-200">Active</Badge>;
       case "in_progress":
-        return <Badge className="bg-accent/20 text-accent">In Progress</Badge>;
+        return <Badge className="bg-blue-100 text-blue-800 border-blue-200">In Progress</Badge>;
       case "scheduled":
-        return <Badge className="bg-secondary/20 text-secondary">Scheduled</Badge>;
+        return <Badge className="bg-purple-100 text-purple-800 border-purple-200">Scheduled</Badge>;
       case "paused":
-        return <Badge className="bg-gray-200 text-gray-500">Paused</Badge>;
+        return <Badge className="bg-yellow-100 text-yellow-800 border-yellow-200">Paused</Badge>;
       case "failed":
-        return <Badge className="bg-error/20 text-error">Failed</Badge>;
+        return <Badge className="bg-red-100 text-red-800 border-red-200">Failed</Badge>;
       default:
-        return <Badge className="bg-gray-200 text-gray-500">Unknown</Badge>;
+        return <Badge className="bg-gray-100 text-gray-800 border-gray-200">Unknown</Badge>;
     }
   };
 
-  const filteredWorkflows = activeTab === "all" 
+  const filteredWorkflows = workflows && activeTab === "all" 
     ? workflows 
-    : workflows.filter(workflow => workflow.status === activeTab);
+    : workflows?.filter((workflow: Workflow) => workflow.status === activeTab) || [];
 
   return (
     <div className="min-h-screen flex">
@@ -159,8 +140,17 @@ export default function Workflows() {
             
             {/* Workflows List */}
             <div className="grid grid-cols-1 gap-4">
-              {filteredWorkflows.map(workflow => (
-                <Card key={workflow.id} className="overflow-hidden">
+              {isLoading ? (
+                <div className="flex justify-center items-center py-12">
+                  <Loader2 className="h-12 w-12 animate-spin text-blue-600" />
+                </div>
+              ) : filteredWorkflows.length === 0 ? (
+                <div className="text-center py-12">
+                  <p className="text-lg text-gray-500">No workflows found for the selected filter.</p>
+                </div>
+              ) : (
+                filteredWorkflows.map((workflow: Workflow) => (
+                  <Card key={workflow.id} className="overflow-hidden">
                   <CardContent className="p-0">
                     <div className="p-6">
                       <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-4">
@@ -210,7 +200,8 @@ export default function Workflows() {
                     </div>
                   </CardContent>
                 </Card>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </main>
