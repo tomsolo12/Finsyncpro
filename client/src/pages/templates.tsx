@@ -342,7 +342,12 @@ export default function Templates() {
                             onClick={() => handleCategorySelect(category.name)}
                           >
                             {category.name}
-                            <Badge variant="secondary" className="ml-2">{category.count}</Badge>
+                            <Badge 
+                              variant="outline" 
+                              className="ml-2 bg-gray-100 text-gray-700 border-gray-300"
+                            >
+                              {category.count}
+                            </Badge>
                           </Button>
                         ))}
                       </div>
@@ -368,24 +373,33 @@ export default function Templates() {
                         <CardHeader className="pb-2">
                           <div className="flex justify-between items-start">
                             <CardTitle className="text-lg">{template.name}</CardTitle>
-                            <Badge variant="outline" className="bg-accent/10 text-accent border-0">{template.category}</Badge>
+                            <Badge 
+                              variant="outline" 
+                              className="bg-green-50 text-green-700 border-green-200"
+                            >
+                              {template.category}
+                            </Badge>
                           </div>
                         </CardHeader>
                         <CardContent>
-                          <p className="text-sm text-gray-500 mb-4">{template.description}</p>
+                          <p className="text-sm text-gray-600 mb-4">{template.description}</p>
                           <div className="flex flex-wrap gap-2 mb-4">
                             {template.tags && template.tags.map((tag: string) => (
-                              <Badge key={tag} variant="secondary" className="bg-gray-100 text-secondary">
+                              <Badge 
+                                key={tag} 
+                                variant="outline" 
+                                className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
+                              >
                                 {tag}
                               </Badge>
                             ))}
                           </div>
                           <div className="flex justify-between items-center">
-                            <span className="text-xs text-gray-500">
-                              Popularity: <span className="font-medium">{template.popularity}</span>
+                            <span className="text-xs text-gray-600">
+                              Popularity: <span className="font-medium text-gray-800">{template.popularity}</span>
                             </span>
                             <Button 
-                              className="text-accent bg-accent/10 hover:bg-accent hover:text-white"
+                              className="bg-blue-600 hover:bg-blue-700 text-white"
                               onClick={() => {
                                 // In a real app, this would start creating a workflow from this template
                                 toast({
