@@ -1,38 +1,65 @@
-import React, { memo } from 'react';
+import { memo } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
-import { RefreshCw, MoreHorizontal } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Shuffle, Filter, Calculator, Database, FileText, BarChart } from 'lucide-react';
 
-const DataTransformNode = ({ data }: NodeProps) => {
-  return (
-    <div className="bg-emerald-50 border border-emerald-200 shadow-sm p-3 rounded-md w-48">
-      <div className="flex items-start justify-between">
-        <div className="p-1 bg-emerald-100 rounded-md">
-          <RefreshCw className="h-5 w-5 text-emerald-500" />
-        </div>
-        <button className="text-gray-500 hover:text-gray-700">
-          <MoreHorizontal className="h-4 w-4" />
-        </button>
-      </div>
-      <div className="mt-2">
-        <div className="font-medium text-sm">{data.label}</div>
-        <div className="text-xs text-gray-500 mt-1">{data.description}</div>
-      </div>
-      
-      {/* Input and output handles */}
-      <Handle 
-        type="target" 
-        position={Position.Top} 
-        id="input" 
-        className="w-3 h-3 bg-blue-500"
-      />
-      <Handle 
-        type="source" 
-        position={Position.Bottom} 
-        id="output" 
-        className="w-3 h-3 bg-blue-500"
-      />
-    </div>
-  );
+const transformIcons = {
+  map: Shuffle,
+  filter: Filter,
+  aggregate: Calculator,
+  join: Database,
+  parse: FileText,
+  analyze: BarChart,
 };
+
+function DataTransformNode({ data, selected }: NodeProps) {
+  const Icon = transformIcons[data.transformType as keyof typeof transformIcons] || Shuffle;
+
+  return (
+    <Card className={`min-w-[200px] ${selected ? 'ring-2 ring-blue-500' : ''}`}>
+      <div className="p-3">
+        <div className="flex items-center gap-2 mb-2">
+          <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center">
+            <Icon className="w-4 h-4 text-orange-700" />
+          </div>
+          <div className="flex-1">
+            <h3 className="text-sm font-semibold text-gray-900">{data.label}</h3>
+            <Badge className="text-xs bg-orange-50 text-orange-700 border-orange-200">
+              Transform
+            </Badge>
+          </div>
+        </div>
+        {data.description && (
+          <p className="text-xs text-gray-500 mb-2">{data.description}</p>
+        )}
+        {data.config && (
+          <div className="text-xs text-gray-600">
+            <div className="font-medium">Configuration:</div>
+            {data.transformType === 'filter' && data.config.condition && (
+              <div>Filter: {data.config.condition}</div>
+            )}
+            {data.transformType === 'aggregate' && data.config.operation && (
+              <div>Operation: {data.config.operation}</div>
+            )}
+            {data.transformType === 'map' && data.config.mapping && (
+              <div>Mapping: {data.config.mapping}</div>
+            )}
+          </div>
+        )}
+      </div>
+      <Handle
+        type="target"
+        position={Position.Left}
+        className="w-3 h-3 bg-orange-500"
+      />
+      <Handle
+        type="source"
+        position={Position.Right}
+        className="w-3 h-3 bg-orange-500"
+      />
+    </Card>
+  );
+}
 
 export default memo(DataTransformNode);

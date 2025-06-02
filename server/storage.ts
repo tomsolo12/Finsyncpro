@@ -170,39 +170,205 @@ export class DatabaseStorage implements IStorage {
 
   // Workflow step operations
   async getAllWorkflowSteps(): Promise<any[]> {
-    // Return hardcoded workflow steps for now - these could be stored in DB later
+    // Return comprehensive financial automation workflow steps
     return [
+      // Triggers
       {
-        id: "trigger-webhook",
-        name: "Webhook Trigger",
+        id: "trigger-schedule",
+        name: "Schedule Trigger",
         type: "trigger",
         category: "triggers",
-        description: "Triggers workflow when a webhook is received",
-        icon: "globe"
+        description: "Start workflow on a scheduled basis (daily, weekly, monthly)",
+        icon: "calendar",
+        config: { triggerType: "schedule" }
       },
       {
-        id: "action-email",
-        name: "Send Email",
-        type: "action", 
-        category: "notifications",
-        description: "Send an email notification",
-        icon: "mail"
+        id: "trigger-file-upload",
+        name: "File Upload Trigger", 
+        type: "trigger",
+        category: "triggers",
+        description: "Trigger when a financial document is uploaded",
+        icon: "file-text",
+        config: { triggerType: "fileUpload" }
       },
+      {
+        id: "trigger-threshold",
+        name: "Threshold Trigger",
+        type: "trigger", 
+        category: "triggers",
+        description: "Trigger when amount exceeds specified threshold",
+        icon: "dollar-sign",
+        config: { triggerType: "threshold" }
+      },
+      {
+        id: "trigger-email",
+        name: "Email Trigger",
+        type: "trigger",
+        category: "triggers", 
+        description: "Trigger workflow from incoming email",
+        icon: "mail",
+        config: { triggerType: "email" }
+      },
+
+      // Actions
+      {
+        id: "action-calculate",
+        name: "Calculate Values",
+        type: "action",
+        category: "calculations",
+        description: "Perform financial calculations and formulas",
+        icon: "calculator",
+        config: { actionType: "calculate" }
+      },
+      {
+        id: "action-generate-report",
+        name: "Generate Report", 
+        type: "action",
+        category: "reports",
+        description: "Create financial reports and statements",
+        icon: "file-text",
+        config: { actionType: "generateReport" }
+      },
+      {
+        id: "action-process-payment",
+        name: "Process Payment",
+        type: "action",
+        category: "payments",
+        description: "Process payments and transactions",
+        icon: "credit-card",
+        config: { actionType: "processPayment" }
+      },
+      {
+        id: "action-update-record",
+        name: "Update Records",
+        type: "action",
+        category: "data",
+        description: "Update financial records in database",
+        icon: "database",
+        config: { actionType: "updateRecord" }
+      },
+      {
+        id: "action-analyze-data",
+        name: "Analyze Data",
+        type: "action",
+        category: "analysis",
+        description: "Perform financial data analysis",
+        icon: "trending-up",
+        config: { actionType: "analyzeData" }
+      },
+
+      // Conditions
       {
         id: "condition-amount",
-        name: "Amount Check",
+        name: "Amount Condition",
         type: "condition",
-        category: "conditions", 
-        description: "Check if amount meets criteria",
-        icon: "dollar-sign"
+        category: "conditions",
+        description: "Check if amount meets specified criteria",
+        icon: "dollar-sign",
+        config: { conditionType: "amount" }
       },
       {
-        id: "transform-data",
-        name: "Transform Data",
+        id: "condition-approval",
+        name: "Approval Required",
+        type: "condition",
+        category: "approvals",
+        description: "Check if required approvals are obtained",
+        icon: "file-check",
+        config: { conditionType: "approval" }
+      },
+      {
+        id: "condition-user-role",
+        name: "User Role Check",
+        type: "condition",
+        category: "security",
+        description: "Verify user has required role or permissions",
+        icon: "users",
+        config: { conditionType: "userRole" }
+      },
+      {
+        id: "condition-date",
+        name: "Date Condition",
+        type: "condition",
+        category: "conditions",
+        description: "Check date criteria (due dates, periods)",
+        icon: "calendar",
+        config: { conditionType: "date" }
+      },
+
+      // Notifications
+      {
+        id: "notification-email",
+        name: "Email Notification",
+        type: "notification",
+        category: "notifications",
+        description: "Send email notifications to stakeholders",
+        icon: "mail",
+        config: { notificationType: "email" }
+      },
+      {
+        id: "notification-sms",
+        name: "SMS Notification",
+        type: "notification",
+        category: "notifications",
+        description: "Send SMS alerts for urgent notifications",
+        icon: "phone",
+        config: { notificationType: "sms" }
+      },
+      {
+        id: "notification-slack",
+        name: "Slack Notification",
+        type: "notification",
+        category: "notifications",
+        description: "Send notifications to Slack channels",
+        icon: "message-square",
+        config: { notificationType: "slack" }
+      },
+      {
+        id: "notification-teams",
+        name: "Teams Notification",
+        type: "notification",
+        category: "notifications",
+        description: "Send notifications to Microsoft Teams",
+        icon: "users",
+        config: { notificationType: "teams" }
+      },
+
+      // Data Transformations
+      {
+        id: "transform-filter",
+        name: "Filter Data",
         type: "dataTransform",
         category: "data",
-        description: "Transform and format data",
-        icon: "shuffle"
+        description: "Filter financial data based on criteria",
+        icon: "filter",
+        config: { transformType: "filter" }
+      },
+      {
+        id: "transform-aggregate",
+        name: "Aggregate Data",
+        type: "dataTransform",
+        category: "data",
+        description: "Sum, average, or group financial data",
+        icon: "calculator",
+        config: { transformType: "aggregate" }
+      },
+      {
+        id: "transform-map",
+        name: "Map Data",
+        type: "dataTransform",
+        category: "data",
+        description: "Transform data format and structure",
+        icon: "shuffle",
+        config: { transformType: "map" }
+      },
+      {
+        id: "transform-join",
+        name: "Join Data",
+        type: "dataTransform",
+        category: "data",
+        description: "Combine data from multiple sources",
+        icon: "database",
+        config: { transformType: "join" }
       }
     ];
   }
