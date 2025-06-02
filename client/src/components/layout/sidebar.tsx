@@ -60,6 +60,12 @@ export default function Sidebar() {
             </Link>
           </li>
           <li className="mb-1">
+            <Link href="/data-management" className={`sidebar-item ${isActive("/data-management") ? "active" : ""}`}>
+              <Database className="sidebar-icon" />
+              Data Management
+            </Link>
+          </li>
+          <li className="mb-1">
             <Link href="/reports" className={`sidebar-item ${isActive("/reports") ? "active" : ""}`}>
               <BarChart3 className="sidebar-icon" />
               Reports
