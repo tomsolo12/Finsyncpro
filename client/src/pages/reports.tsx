@@ -30,8 +30,7 @@ export default function Reports() {
   const { data: financialData = [], isLoading } = useQuery({
     queryKey: ['/api/financial-data'],
     queryFn: async () => {
-      // For now, return sample data to demonstrate functionality
-      // In production, this would fetch from the imported financial data
+      // Sample data to demonstrate functionality
       return [
         { date: '2024-01-15', description: 'Client Payment', amount: '15000', category: 'Revenue' },
         { date: '2024-01-16', description: 'Office Rent', amount: '-2500', category: 'Operating Expenses' },
@@ -70,34 +69,34 @@ export default function Reports() {
       format: "Excel, PDF",
       lastGenerated: "June 1, 2023",
       frequency: "Monthly",
-      recipients: "Finance Team, Executive Board",
+      recipients: "Executive Team, Finance Department",
     },
     {
       id: "2",
-      name: "Quarterly Profit & Loss",
-      category: "Financial",
+      name: "Budget vs Actual Analysis",
+      category: "Budgeting",
       format: "Excel, PDF",
-      lastGenerated: "April 15, 2023",
-      frequency: "Quarterly",
-      recipients: "Finance Team, Executive Board, Investors",
+      lastGenerated: "June 2, 2023",
+      frequency: "Monthly",
+      recipients: "Budget Committee, Department Heads",
     },
     {
       id: "3",
-      name: "Annual Budget Report",
-      category: "Budgeting",
-      format: "Excel, PDF, PowerPoint",
-      lastGenerated: "January 15, 2023",
-      frequency: "Annual",
-      recipients: "All Department Heads, Executive Board",
+      name: "Expense Breakdown by Department",
+      category: "Expenses",
+      format: "Excel, PDF",
+      lastGenerated: "June 3, 2023",
+      frequency: "Weekly",
+      recipients: "Department Heads, Finance Team",
     },
     {
       id: "4",
-      name: "Expense Breakdown by Department",
-      category: "Expenses",
-      format: "Excel, CSV",
-      lastGenerated: "June 5, 2023",
-      frequency: "Monthly",
-      recipients: "Department Heads, Finance Team",
+      name: "Cash Flow Analysis",
+      category: "Financial",
+      format: "Excel, PDF",
+      lastGenerated: "June 4, 2023",
+      frequency: "Weekly",
+      recipients: "CFO, Treasury Team",
     },
     {
       id: "5",
@@ -107,25 +106,7 @@ export default function Reports() {
       lastGenerated: "June 8, 2023",
       frequency: "Weekly",
       recipients: "AR Team, Finance Manager",
-    },
-    {
-      id: "6",
-      name: "Cash Flow Projection",
-      category: "Treasury",
-      format: "Excel, PDF",
-      lastGenerated: "June 5, 2023",
-      frequency: "Monthly",
-      recipients: "CFO, Treasury Team",
-    },
-    {
-      id: "7",
-      name: "Compliance Audit Summary",
-      category: "Compliance",
-      format: "PDF",
-      lastGenerated: "May 30, 2023",
-      frequency: "Quarterly",
-      recipients: "Legal Team, Executive Board, Audit Committee",
-    },
+    }
   ];
 
   const categories = [
@@ -134,8 +115,6 @@ export default function Reports() {
     { value: "Budgeting", label: "Budgeting" },
     { value: "Expenses", label: "Expenses" },
     { value: "Accounts Receivable", label: "Accounts Receivable" },
-    { value: "Treasury", label: "Treasury" },
-    { value: "Compliance", label: "Compliance" },
   ];
 
   const filteredReports = reports.filter(report => {
@@ -166,7 +145,6 @@ export default function Reports() {
         
         <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-background">
           <div className="max-w-7xl mx-auto">
-            {/* Page Header */}
             <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between">
               <h1 className="text-2xl font-semibold text-primary">Financial Reports & Analytics</h1>
               <div className="mt-3 md:mt-0 flex space-x-3">
@@ -181,7 +159,6 @@ export default function Reports() {
               </div>
             </div>
 
-            {/* Main Content with Tabs */}
             <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
               <TabsList>
                 <TabsTrigger value="analytics" className="flex items-center gap-2">
@@ -208,95 +185,93 @@ export default function Reports() {
               </TabsContent>
 
               <TabsContent value="reports" className="space-y-6">
-            
-            {/* Filters */}
-            <Card className="mb-6">
-              <CardContent className="p-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="relative">
-                    <Input
-                      type="text"
-                      placeholder="Search reports..."
-                      className="pl-10 pr-4 py-2 w-full"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                    <Search className="h-5 w-5 text-gray-400 absolute left-3 top-2.5" />
-                  </div>
-                  
-                  <Select 
-                    value={selectedCategory} 
-                    onValueChange={setSelectedCategory}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories.map(category => (
-                        <SelectItem key={category.value} value={category.value}>
-                          {category.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  
-                  <div className="flex justify-end">
-                    <Button variant="outline" className="inline-flex items-center">
-                      <RefreshCw className="h-4 w-4 mr-2" />
-                      Refresh All Reports
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            {/* Reports Table */}
-            <Card>
-              <CardHeader className="pb-0">
-                <CardTitle>Available Reports</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[300px]">Report Name</TableHead>
-                      <TableHead>Category</TableHead>
-                      <TableHead>Format</TableHead>
-                      <TableHead>Last Generated</TableHead>
-                      <TableHead>Frequency</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredReports.map(report => (
-                      <TableRow key={report.id}>
-                        <TableCell className="font-medium">{report.name}</TableCell>
-                        <TableCell>{report.category}</TableCell>
-                        <TableCell>{report.format}</TableCell>
-                        <TableCell>{report.lastGenerated}</TableCell>
-                        <TableCell>{report.frequency}</TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end space-x-2">
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                              <span className="sr-only">Generate now</span>
-                              <RefreshCw className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                              <span className="sr-only">Schedule</span>
-                              <Calendar className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                              <span className="sr-only">Download</span>
-                              <Download className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="relative">
+                        <Input
+                          type="text"
+                          placeholder="Search reports..."
+                          className="pl-10 pr-4 py-2 w-full"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                        />
+                        <Search className="h-5 w-5 text-gray-400 absolute left-3 top-2.5" />
+                      </div>
+                      
+                      <Select 
+                        value={selectedCategory} 
+                        onValueChange={setSelectedCategory}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories.map((category) => (
+                            <SelectItem key={category.value} value={category.value}>
+                              {category.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      
+                      <Button 
+                        variant="outline" 
+                        className="flex items-center"
+                      >
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Refresh
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Report Templates</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Report Name</TableHead>
+                          <TableHead>Category</TableHead>
+                          <TableHead>Format</TableHead>
+                          <TableHead>Frequency</TableHead>
+                          <TableHead>Last Generated</TableHead>
+                          <TableHead>Recipients</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {filteredReports.map((report) => (
+                          <TableRow key={report.id}>
+                            <TableCell className="font-medium">{report.name}</TableCell>
+                            <TableCell>{report.category}</TableCell>
+                            <TableCell>{report.format}</TableCell>
+                            <TableCell>{report.frequency}</TableCell>
+                            <TableCell>{report.lastGenerated}</TableCell>
+                            <TableCell className="max-w-xs">
+                              <span className="text-sm text-gray-500 truncate block">
+                                {report.recipients}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex items-center justify-end space-x-2">
+                                <Button variant="outline" size="sm">
+                                  <Calendar className="h-4 w-4" />
+                                </Button>
+                                <Button variant="outline" size="sm">
+                                  <Download className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
               </TabsContent>
             </Tabs>
           </div>
