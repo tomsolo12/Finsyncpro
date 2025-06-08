@@ -733,8 +733,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Real-time transaction monitoring endpoint
+  app.get("/api/transactions/real-time", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      // Check if user has connected banking integrations
+      const userIntegrations = await getUserConnectedIntegrations(req.user!.id);
+      
+      if (userIntegrations.length === 0) {
+        return res.status(404).json({ 
+          error: "No banking integrations found",
+          message: "Please connect your financial accounts to view real-time transactions"
+        });
+      }
+
+      // Fetch real transactions from connected banking APIs
+      const transactions = await fetchRealTimeTransactions(userIntegrations);
+      res.json(transactions);
+    } catch (error) {
+      console.error("Error fetching real-time transactions:", error);
+      res.status(500).json({ error: "Failed to fetch transaction data from banking APIs" });
+    }
+  });
+
+  // Workflow trigger endpoint for transaction-based automation
+  app.post("/api/workflows/triggers", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const { transactionId, workflowId } = req.body;
+      
+      if (!transactionId || !workflowId) {
+        return res.status(400).json({ error: "Transaction ID and Workflow ID are required" });
+      }
+
+      // Process workflow trigger based on real transaction data
+      const result = await triggerWorkflowFromTransaction(transactionId, workflowId, req.user!.id);
+      res.json(result);
+    } catch (error) {
+      console.error("Error triggering workflow:", error);
+      res.status(500).json({ error: "Failed to trigger automated workflow" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
+}
+
+// Banking API integration helper functions
+async function getUserConnectedIntegrations(userId: number) {
+  // In production, fetch user's connected banking integrations from database
+  // Return empty array if no integrations are connected
+  return [];
+}
+
+async function fetchRealTimeTransactions(integrations: any[]) {
+  // In production, make actual API calls to banking services
+  // Return empty array when no real connections exist
+  return [];
+}
+
+async function triggerWorkflowFromTransaction(transactionId: string, workflowId: string, userId: number) {
+  // In production, process real transaction data and trigger workflows
+  return {
+    triggerId: `trigger_${Date.now()}`,
+    status: "initiated",
+    message: "Workflow trigger requires connected banking accounts"
+  };
+}
+
+async function fetchDashboardData(integrations: any[]) {
+  // In production, aggregate data from real banking APIs
+  return {
+    kpis: [],
+    performanceData: [],
+    automations: [],
+    events: [],
+    templates: [],
+    message: "Real financial data will appear once banking integrations are active"
+  };
+}
+
+async function fetchFinancialDataFromBanks(integrations: any[]) {
+  // In production, fetch actual transaction data from banking APIs
+  return [];
 }
 
 // Helper function for password hashing (reused from auth.ts)
