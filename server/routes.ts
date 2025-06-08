@@ -773,6 +773,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Webhook endpoints for real-time financial data processing
+  app.post("/api/webhooks/stripe", async (req: Request, res: Response) => {
+    try {
+      const { financialWebhookHandler } = await import("./webhooks/financial-webhooks");
+      await financialWebhookHandler.handleStripeWebhook(req, res);
+    } catch (error) {
+      console.error("Stripe webhook error:", error);
+      res.status(500).json({ error: "Webhook processing failed" });
+    }
+  });
+
+  app.post("/api/webhooks/plaid", async (req: Request, res: Response) => {
+    try {
+      const { financialWebhookHandler } = await import("./webhooks/financial-webhooks");
+      await financialWebhookHandler.handlePlaidWebhook(req, res);
+    } catch (error) {
+      console.error("Plaid webhook error:", error);
+      res.status(500).json({ error: "Webhook processing failed" });
+    }
+  });
+
+  // Health check endpoint for deployment monitoring
+  app.get("/api/health", (req: Request, res: Response) => {
+    res.json({
+      status: "healthy",
+      timestamp: new Date().toISOString(),
+      version: process.env.npm_package_version || "1.0.0",
+      environment: process.env.NODE_ENV || "development",
+      database: process.env.DATABASE_URL ? "connected" : "not configured",
+      integrations: {
+        plaid: process.env.PLAID_CLIENT_ID && !process.env.PLAID_CLIENT_ID.includes("YOUR_") ? "configured" : "pending",
+        stripe: process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_SECRET_KEY.includes("YOUR_") ? "configured" : "pending",
+        quickbooks: process.env.QUICKBOOKS_CLIENT_ID && !process.env.QUICKBOOKS_CLIENT_ID.includes("YOUR_") ? "configured" : "pending"
+      }
+    });
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
