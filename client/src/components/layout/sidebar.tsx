@@ -73,6 +73,12 @@ export default function Sidebar() {
             </Link>
           </li>
           <li className="mb-1">
+            <Link href="/integrations" className={`sidebar-item ${isActive("/integrations") ? "active" : ""}`}>
+              <FileX className="sidebar-icon" />
+              Integrations
+            </Link>
+          </li>
+          <li className="mb-1">
             <Link href="/audit-trail" className={`sidebar-item ${isActive("/audit-trail") ? "active" : ""}`}>
               <History className="sidebar-icon" />
               Audit Trail
