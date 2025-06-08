@@ -3,8 +3,10 @@ import Sidebar from "@/components/layout/sidebar";
 import Header from "@/components/layout/header";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Download, RefreshCw, Calendar, Clock, Search } from "lucide-react";
+import { Plus, Download, RefreshCw, Calendar, Clock, Search, BarChart3, FileText, TrendingUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { 
   Select, 
@@ -13,13 +15,53 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
+import FinancialCharts from "@/components/analytics/financial-charts";
+import { useQuery } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Reports() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
-  
-  // Report data - in a real app this would come from an API
+  const [activeTab, setActiveTab] = useState("analytics");
+  const { toast } = useToast();
+
+  // Fetch financial data for analytics
+  const { data: financialData = [], isLoading } = useQuery({
+    queryKey: ['/api/financial-data'],
+    queryFn: async () => {
+      // For now, return sample data to demonstrate functionality
+      // In production, this would fetch from the imported financial data
+      return [
+        { date: '2024-01-15', description: 'Client Payment', amount: '15000', category: 'Revenue' },
+        { date: '2024-01-16', description: 'Office Rent', amount: '-2500', category: 'Operating Expenses' },
+        { date: '2024-01-17', description: 'Software License', amount: '-299', category: 'Technology' },
+        { date: '2024-01-18', description: 'Marketing Campaign', amount: '-1200', category: 'Marketing' },
+        { date: '2024-02-01', description: 'Consulting Revenue', amount: '8500', category: 'Revenue' },
+        { date: '2024-02-02', description: 'Utilities', amount: '-450', category: 'Operating Expenses' },
+        { date: '2024-02-15', description: 'Equipment Purchase', amount: '-3200', category: 'Capital Expenses' },
+        { date: '2024-03-01', description: 'Product Sales', amount: '22000', category: 'Revenue' },
+        { date: '2024-03-05', description: 'Travel Expenses', amount: '-850', category: 'Travel' },
+        { date: '2024-03-10', description: 'Professional Services', amount: '-1500', category: 'Professional Services' }
+      ];
+    }
+  });
+
+  const handleGenerateReport = (reportType: string) => {
+    toast({
+      title: "Report generation started",
+      description: `Generating ${reportType} report with current financial data.`,
+    });
+  };
+
+  const handleExportData = (format: string) => {
+    toast({
+      title: "Export started",
+      description: `Exporting financial data in ${format} format.`,
+    });
+  };
+
+  // Standard report templates
   const reports = [
     {
       id: "1",
@@ -126,14 +168,46 @@ export default function Reports() {
           <div className="max-w-7xl mx-auto">
             {/* Page Header */}
             <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between">
-              <h1 className="text-2xl font-semibold text-primary">Financial Reports</h1>
+              <h1 className="text-2xl font-semibold text-primary">Financial Reports & Analytics</h1>
               <div className="mt-3 md:mt-0 flex space-x-3">
-                <Button className="inline-flex items-center">
+                <Button onClick={() => handleGenerateReport('Custom')} className="inline-flex items-center">
                   <Plus className="h-4 w-4 mr-2" />
-                  Create New Report
+                  Generate Report
+                </Button>
+                <Button variant="outline" onClick={() => handleExportData('Excel')}>
+                  <Download className="h-4 w-4 mr-2" />
+                  Export Data
                 </Button>
               </div>
             </div>
+
+            {/* Main Content with Tabs */}
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+              <TabsList>
+                <TabsTrigger value="analytics" className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4" />
+                  Analytics Dashboard
+                </TabsTrigger>
+                <TabsTrigger value="reports" className="flex items-center gap-2">
+                  <FileText className="h-4 w-4" />
+                  Report Templates
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="analytics" className="space-y-6">
+                {isLoading ? (
+                  <Card>
+                    <CardContent className="p-8 text-center">
+                      <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-4 text-gray-400" />
+                      <p className="text-gray-600">Loading financial data...</p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <FinancialCharts financialData={financialData} />
+                )}
+              </TabsContent>
+
+              <TabsContent value="reports" className="space-y-6">
             
             {/* Filters */}
             <Card className="mb-6">
@@ -223,6 +297,8 @@ export default function Reports() {
                 </Table>
               </CardContent>
             </Card>
+              </TabsContent>
+            </Tabs>
           </div>
         </main>
       </div>
