@@ -67,11 +67,11 @@ export interface IStorage {
   executeQuery(sql: string, params: any[], userId: number): Promise<{ rows: any[], rowCount: number }>;
   
   // Session store for authentication
-  sessionStore: connectPg.SessionStore;
+  sessionStore: any;
 }
 
 export class DatabaseStorage implements IStorage {
-  sessionStore: connectPg.SessionStore;
+  sessionStore: any;
 
   constructor() {
     this.sessionStore = new PostgresSessionStore({ 

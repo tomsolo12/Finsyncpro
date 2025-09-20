@@ -5,6 +5,8 @@ import { storage } from "./storage";
 import { Request, Response } from "express";
 import { promisify } from "util";
 import { scrypt, randomBytes } from "crypto";
+import { z } from "zod";
+import { insertReportQuerySchema, insertReportRunSchema } from "@shared/schema";
 
 // Middleware to check if user is authenticated
 const isAuthenticated = (req: Request, res: Response, next: Function) => {
@@ -30,6 +32,37 @@ const isFinanceManagerOrAbove = (req: Request, res: Response, next: Function) =>
   }
   res.status(403).json({ message: "Forbidden - Finance Manager access required" });
 };
+
+// SQL Security validation
+const validateSqlQuery = (sql: string): { isValid: boolean; error?: string } => {
+  const trimmedSql = sql.trim().toLowerCase();
+  
+  // Only allow SELECT statements
+  if (!trimmedSql.startsWith('select')) {
+    return { isValid: false, error: 'Only SELECT queries are allowed' };
+  }
+  
+  // Block dangerous keywords
+  const blockedKeywords = [
+    'drop', 'delete', 'update', 'insert', 'create', 'alter', 
+    'exec', 'execute', 'sp_', 'xp_', 'union', 'into'
+  ];
+  
+  for (const keyword of blockedKeywords) {
+    if (trimmedSql.includes(keyword)) {
+      return { isValid: false, error: `Forbidden keyword: ${keyword}` };
+    }
+  }
+  
+  return { isValid: true };
+};
+
+// Parameter validation schema
+const QueryExecutionSchema = z.object({
+  sql: z.string().min(1),
+  params: z.array(z.any()).default([]),
+  limit: z.number().max(1000).default(100),
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication routes
@@ -791,6 +824,360 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Plaid webhook error:", error);
       res.status(500).json({ error: "Webhook processing failed" });
+    }
+  });
+
+  // ===== REPORTING SYSTEM ENDPOINTS =====
+  
+  // Get all report queries (with RBAC filtering)
+  app.get("/api/reporting/queries", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const user = req.user as any;
+      const userRole = user.role;
+      
+      // Admin sees all queries, others see own queries + shared ones
+      let queries;
+      if (userRole === "admin") {
+        queries = await storage.getAllReportQueries();
+      } else {
+        queries = await storage.getReportQueriesByUser(user.id);
+        // Add shared queries that user has access to
+        const allQueries = await storage.getAllReportQueries();
+        const sharedQueries = allQueries.filter(q => 
+          q.visibility === 'team' && q.rolesAllowed.includes(userRole)
+        );
+        queries = [...queries, ...sharedQueries];
+      }
+      
+      res.json(queries);
+    } catch (error) {
+      console.error("Failed to fetch report queries:", error);
+      res.status(500).json({ error: "Failed to fetch report queries" });
+    }
+  });
+
+  // Get specific report query by ID
+  app.get("/api/reporting/queries/:id", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const queryId = parseInt(req.params.id);
+      const user = req.user as any;
+      const query = await storage.getReportQuery(queryId);
+      
+      if (!query) {
+        return res.status(404).json({ error: "Query not found" });
+      }
+      
+      // Check access permissions
+      const hasAccess = user.role === "admin" || 
+                       query.createdBy === user.id ||
+                       (query.visibility === 'team' && query.rolesAllowed.includes(user.role));
+      
+      if (!hasAccess) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      res.json(query);
+    } catch (error) {
+      console.error("Failed to fetch query:", error);
+      res.status(500).json({ error: "Failed to fetch query" });
+    }
+  });
+
+  // Create new report query
+  app.post("/api/reporting/queries", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const user = req.user as any;
+      
+      // Only finance_manager and above can create queries
+      if (user.role === "analyst") {
+        return res.status(403).json({ error: "Insufficient permissions to create queries" });
+      }
+      
+      const validation = insertReportQuerySchema.safeParse({
+        ...req.body,
+        createdBy: user.id,
+        rolesAllowed: req.body.rolesAllowed || [user.role]
+      });
+      
+      if (!validation.success) {
+        return res.status(400).json({ error: "Invalid query data", details: validation.error });
+      }
+      
+      // Validate SQL query
+      const sqlValidation = validateSqlQuery(validation.data.sql);
+      if (!sqlValidation.isValid) {
+        return res.status(400).json({ error: sqlValidation.error });
+      }
+      
+      const query = await storage.createReportQuery(validation.data);
+      res.status(201).json(query);
+    } catch (error) {
+      console.error("Failed to create query:", error);
+      res.status(500).json({ error: "Failed to create query" });
+    }
+  });
+
+  // Update report query
+  app.patch("/api/reporting/queries/:id", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const queryId = parseInt(req.params.id);
+      const user = req.user as any;
+      
+      const existingQuery = await storage.getReportQuery(queryId);
+      if (!existingQuery) {
+        return res.status(404).json({ error: "Query not found" });
+      }
+      
+      // Only admin or query owner can update
+      if (user.role !== "admin" && existingQuery.createdBy !== user.id) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      // Validate SQL if it's being updated
+      if (req.body.sql) {
+        const sqlValidation = validateSqlQuery(req.body.sql);
+        if (!sqlValidation.isValid) {
+          return res.status(400).json({ error: sqlValidation.error });
+        }
+      }
+      
+      const updatedQuery = await storage.updateReportQuery(queryId, req.body);
+      res.json(updatedQuery);
+    } catch (error) {
+      console.error("Failed to update query:", error);
+      res.status(500).json({ error: "Failed to update query" });
+    }
+  });
+
+  // Delete report query
+  app.delete("/api/reporting/queries/:id", isAdmin, async (req: Request, res: Response) => {
+    try {
+      const queryId = parseInt(req.params.id);
+      const success = await storage.deleteReportQuery(queryId);
+      
+      if (!success) {
+        return res.status(404).json({ error: "Query not found" });
+      }
+      
+      res.json({ message: "Query deleted successfully" });
+    } catch (error) {
+      console.error("Failed to delete query:", error);
+      res.status(500).json({ error: "Failed to delete query" });
+    }
+  });
+
+  // Execute SQL query with security controls
+  app.post("/api/reporting/execute", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const user = req.user as any;
+      const validation = QueryExecutionSchema.safeParse(req.body);
+      
+      if (!validation.success) {
+        return res.status(400).json({ error: "Invalid query parameters", details: validation.error });
+      }
+      
+      const { sql, params, limit } = validation.data;
+      
+      // Validate SQL query
+      const sqlValidation = validateSqlQuery(sql);
+      if (!sqlValidation.isValid) {
+        return res.status(400).json({ error: sqlValidation.error });
+      }
+      
+      // Add LIMIT clause if not present
+      const limitedSql = sql.toLowerCase().includes('limit') ? sql : `${sql} LIMIT ${limit}`;
+      
+      // Create query run record
+      const queryRun = await storage.createReportRun({
+        runBy: user.id,
+        queryId: null, // Ad-hoc query
+        status: "running"
+      });
+      
+      try {
+        // Execute the query with timeout
+        const startTime = Date.now();
+        const result = await Promise.race([
+          storage.executeQuery(limitedSql, params, user.id),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Query timeout')), 30000))
+        ]);
+        
+        const duration = Date.now() - startTime;
+        
+        // Update query run with results
+        await storage.updateReportRun(queryRun.id, {
+          status: "completed",
+          finishedAt: new Date(),
+          rowCount: result.rowCount,
+          resultData: { executionTime: duration }
+        });
+        
+        res.json({
+          runId: queryRun.id,
+          rows: result.rows,
+          rowCount: result.rowCount,
+          executionTime: duration
+        });
+        
+      } catch (error) {
+        // Update query run with error
+        await storage.updateReportRun(queryRun.id, {
+          status: "failed",
+          finishedAt: new Date(),
+          error: error instanceof Error ? error.message : 'Unknown error'
+        });
+        
+        throw error;
+      }
+    } catch (error) {
+      console.error("Query execution failed:", error);
+      res.status(500).json({ 
+        error: "Query execution failed", 
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Execute saved query by ID
+  app.post("/api/reporting/query/:id/execute", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const queryId = parseInt(req.params.id);
+      const user = req.user as any;
+      const { params = [] } = req.body;
+      
+      const savedQuery = await storage.getReportQuery(queryId);
+      if (!savedQuery) {
+        return res.status(404).json({ error: "Query not found" });
+      }
+      
+      // Check access permissions
+      const hasAccess = user.role === "admin" || 
+                       savedQuery.createdBy === user.id ||
+                       (savedQuery.visibility === 'team' && savedQuery.rolesAllowed.includes(user.role));
+      
+      if (!hasAccess) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      // Execute using the saved query endpoint
+      req.body = { sql: savedQuery.sql, params, limit: 100 };
+      
+      // Create query run record
+      const queryRun = await storage.createReportRun({
+        runBy: user.id,
+        queryId: queryId,
+        status: "running"
+      });
+      
+      try {
+        const startTime = Date.now();
+        const result = await storage.executeQuery(savedQuery.sql, params, user.id);
+        const duration = Date.now() - startTime;
+        
+        await storage.updateReportRun(queryRun.id, {
+          status: "completed",
+          finishedAt: new Date(),
+          rowCount: result.rowCount,
+          resultData: { executionTime: duration }
+        });
+        
+        res.json({
+          runId: queryRun.id,
+          queryId: queryId,
+          rows: result.rows,
+          rowCount: result.rowCount,
+          executionTime: duration
+        });
+        
+      } catch (error) {
+        await storage.updateReportRun(queryRun.id, {
+          status: "failed",
+          finishedAt: new Date(),
+          error: error instanceof Error ? error.message : 'Unknown error'
+        });
+        
+        throw error;
+      }
+    } catch (error) {
+      console.error("Saved query execution failed:", error);
+      res.status(500).json({ 
+        error: "Query execution failed", 
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Get query execution history
+  app.get("/api/reporting/queries/:id/runs", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const queryId = parseInt(req.params.id);
+      const user = req.user as any;
+      
+      const savedQuery = await storage.getReportQuery(queryId);
+      if (!savedQuery) {
+        return res.status(404).json({ error: "Query not found" });
+      }
+      
+      // Check access permissions
+      const hasAccess = user.role === "admin" || 
+                       savedQuery.createdBy === user.id ||
+                       (savedQuery.visibility === 'team' && savedQuery.rolesAllowed.includes(user.role));
+      
+      if (!hasAccess) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      const runs = await storage.getReportRunsByQuery(queryId);
+      res.json(runs);
+    } catch (error) {
+      console.error("Failed to fetch query runs:", error);
+      res.status(500).json({ error: "Failed to fetch query runs" });
+    }
+  });
+
+  // Export query results to CSV
+  app.post("/api/reporting/export", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const user = req.user as any;
+      const { sql, params = [], format = 'csv' } = req.body;
+      
+      // Validate SQL query
+      const sqlValidation = validateSqlQuery(sql);
+      if (!sqlValidation.isValid) {
+        return res.status(400).json({ error: sqlValidation.error });
+      }
+      
+      // Execute query with higher limit for exports
+      const limitedSql = sql.toLowerCase().includes('limit') ? sql : `${sql} LIMIT 10000`;
+      const result = await storage.executeQuery(limitedSql, params, user.id);
+      
+      if (format === 'csv') {
+        // Convert to CSV
+        if (result.rows.length === 0) {
+          return res.status(200).send('No data available');
+        }
+        
+        const headers = Object.keys(result.rows[0]).join(',');
+        const csvData = result.rows.map(row => 
+          Object.values(row).map(val => 
+            typeof val === 'string' && val.includes(',') ? `"${val}"` : val
+          ).join(',')
+        ).join('\n');
+        
+        const csv = `${headers}\n${csvData}`;
+        
+        res.setHeader('Content-Type', 'text/csv');
+        res.setHeader('Content-Disposition', 'attachment; filename=report-export.csv');
+        res.send(csv);
+      } else {
+        res.json(result.rows);
+      }
+    } catch (error) {
+      console.error("Export failed:", error);
+      res.status(500).json({ 
+        error: "Export failed", 
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 
