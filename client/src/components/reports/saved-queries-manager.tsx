@@ -107,17 +107,29 @@ export default function SavedQueriesManager({
   const { data: savedQueries = [], isLoading } = useQuery<QueryWithRuns[]>({
     queryKey: ['/api/reporting/queries'],
     queryFn: async () => {
-      const queries = await apiRequest<ReportQuery[]>('/api/reporting/queries');
+      const response = await fetch('/api/reporting/queries', {
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch queries: ${response.statusText}`);
+      }
+      const queries = await response.json() as ReportQuery[];
       
       // Fetch recent runs for each query
       const queriesWithRuns = await Promise.all(
         queries.map(async (query) => {
           try {
-            const runs = await apiRequest<any[]>(`/api/reporting/queries/${query.id}/runs`);
-            return {
-              ...query,
-              recentRuns: runs.slice(0, 3) // Keep only 3 most recent runs
-            };
+            const runsResponse = await fetch(`/api/reporting/queries/${query.id}/runs`, {
+              credentials: 'include'
+            });
+            if (runsResponse.ok) {
+              const runs = await runsResponse.json();
+              return {
+                ...query,
+                recentRuns: runs.slice(0, 3) // Keep only 3 most recent runs
+              };
+            }
+            return { ...query, recentRuns: [] };
           } catch (error) {
             return { ...query, recentRuns: [] };
           }
@@ -131,9 +143,18 @@ export default function SavedQueriesManager({
   // Delete query mutation
   const deleteMutation = useMutation({
     mutationFn: async (queryId: number) => {
-      return apiRequest(`/api/reporting/queries/${queryId}`, {
-        method: 'DELETE'
+      const response = await fetch(`/api/reporting/queries/${queryId}`, {
+        method: 'DELETE',
+        credentials: 'include'
       });
+      if (!response.ok) {
+        throw new Error(`Failed to delete query: ${response.statusText}`);
+      }
+      // Handle 204 No Content response properly
+      if (response.status === 204) {
+        return null;
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({
@@ -154,14 +175,19 @@ export default function SavedQueriesManager({
   // Update query sharing mutation
   const updateSharingMutation = useMutation({
     mutationFn: async (data: { queryId: number; visibility: string; rolesAllowed: string[] }) => {
-      return apiRequest(`/api/reporting/queries/${data.queryId}`, {
+      const response = await fetch(`/api/reporting/queries/${data.queryId}`, {
         method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           visibility: data.visibility,
           rolesAllowed: data.rolesAllowed
         }),
-        headers: { 'Content-Type': 'application/json' }
+        credentials: 'include'
       });
+      if (!response.ok) {
+        throw new Error(`Failed to update sharing: ${response.statusText}`);
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({
@@ -183,8 +209,9 @@ export default function SavedQueriesManager({
   // Create query from template mutation
   const createFromTemplateMutation = useMutation({
     mutationFn: async (template: typeof PREDEFINED_TEMPLATES[0]) => {
-      return apiRequest('/api/reporting/queries', {
+      const response = await fetch('/api/reporting/queries', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: template.name,
           description: template.description,
@@ -193,8 +220,12 @@ export default function SavedQueriesManager({
           rolesAllowed: [currentUserRole],
           paramsSchemaJson: []
         }),
-        headers: { 'Content-Type': 'application/json' }
+        credentials: 'include'
       });
+      if (!response.ok) {
+        throw new Error(`Failed to create query: ${response.statusText}`);
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
   Play, 
   Save, 
@@ -23,7 +24,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
-import type { QueryParameter } from '@shared/schema';
+import type { QueryParameter, QueryFilter } from '@shared/schema';
 
 interface SqlEditorProps {
   initialQuery?: string;
@@ -31,6 +32,9 @@ interface SqlEditorProps {
   queryId?: number;
   onQueryResult?: (result: any) => void;
   readOnly?: boolean;
+  filters?: QueryFilter[];
+  filtersWhereClause?: string;
+  filtersParams?: any[];
 }
 
 interface QueryExecutionResult {
@@ -46,7 +50,10 @@ export default function SqlEditor({
   initialParams = [],
   queryId,
   onQueryResult,
-  readOnly = false 
+  readOnly = false,
+  filters = [],
+  filtersWhereClause = '',
+  filtersParams = []
 }: SqlEditorProps) {
   const [query, setQuery] = useState(initialQuery);
   const [queryName, setQueryName] = useState('');
@@ -56,17 +63,39 @@ export default function SqlEditor({
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [isValidating, setIsValidating] = useState(false);
   const [activeTab, setActiveTab] = useState('editor');
+  const [queryLanguage, setQueryLanguage] = useState<'sql' | 'dax'>('sql');
+  
+  // Handle language switching
+  useEffect(() => {
+    if (editorRef.current && monacoRef.current) {
+      // Update editor language when queryLanguage changes
+      const model = editorRef.current.getModel();
+      if (model) {
+        // For now, we keep using SQL syntax highlighting for both
+        // In a full implementation, we'd register a proper DAX language
+        const displayLanguage = queryLanguage === 'dax' ? 'sql' : 'sql'; // DAX uses SQL highlighting temporarily
+        if (model.getLanguageId() !== displayLanguage) {
+          const newModel = monacoRef.current.editor.createModel(query, displayLanguage);
+          editorRef.current.setModel(newModel);
+          model.dispose(); // Clean up old model
+        }
+      }
+    }
+  }, [queryLanguage, query]);
   
   const editorRef = useRef<any>(null);
+  const monacoRef = useRef<any>(null);
+  const providersRef = useRef<any[]>([]);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   // Monaco editor setup
   const handleEditorDidMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
+    monacoRef.current = monaco;
     
-    // Configure SQL language
-    monaco.languages.registerCompletionItemProvider('sql', {
+    // Configure SQL and DAX languages
+    const sqlCompletionProvider = monaco.languages.registerCompletionItemProvider('sql', {
       provideCompletionItems: (model, position) => {
         const word = model.getWordUntilPosition(position);
         const range = {
@@ -162,6 +191,72 @@ export default function SqlEditor({
       }
     });
 
+    // Configure DAX language support
+    const daxCompletionProvider = monaco.languages.registerCompletionItemProvider('sql', {
+      triggerCharacters: ['[', '.'],
+      provideCompletionItems: (model, position) => {
+        if (queryLanguage !== 'dax') return { suggestions: [] };
+        
+        const word = model.getWordUntilPosition(position);
+        const range = {
+          startLineNumber: position.lineNumber,
+          endLineNumber: position.lineNumber,
+          startColumn: word.startColumn,
+          endColumn: word.endColumn
+        };
+
+        // DAX functions and keywords
+        const daxSuggestions = [
+          {
+            label: 'SUM',
+            kind: monaco.languages.CompletionItemKind.Function,
+            insertText: 'SUM(${1:column})',
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            range: range,
+            detail: 'DAX aggregation function'
+          },
+          {
+            label: 'CALCULATE',
+            kind: monaco.languages.CompletionItemKind.Function,
+            insertText: 'CALCULATE(${1:expression}, ${2:filter})',
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            range: range,
+            detail: 'DAX calculate function'
+          },
+          {
+            label: 'FILTER',
+            kind: monaco.languages.CompletionItemKind.Function,
+            insertText: 'FILTER(${1:table}, ${2:condition})',
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            range: range,
+            detail: 'DAX filter function'
+          },
+          {
+            label: 'ALL',
+            kind: monaco.languages.CompletionItemKind.Function,
+            insertText: 'ALL(${1:table})',
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            range: range,
+            detail: 'DAX table function'
+          },
+          {
+            label: 'SUMX',
+            kind: monaco.languages.CompletionItemKind.Function,
+            insertText: 'SUMX(${1:table}, ${2:expression})',
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            range: range,
+            detail: 'DAX iterator function'
+          }
+        ];
+
+        return { suggestions: daxSuggestions };
+      }
+    });
+
+    // Store providers for proper cleanup
+    providersRef.current[0] = sqlCompletionProvider;
+    providersRef.current[1] = daxCompletionProvider;
+
     // Add keyboard shortcuts
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
       executeQuery();
@@ -179,9 +274,9 @@ export default function SqlEditor({
     });
   };
 
-  // Validate SQL query
-  const validateQuery = async (sql: string) => {
-    if (!sql.trim()) {
+  // Validate SQL/DAX query
+  const validateQuery = async (queryText: string) => {
+    if (!queryText.trim()) {
       setValidationErrors([]);
       return;
     }
@@ -190,34 +285,65 @@ export default function SqlEditor({
     const errors: string[] = [];
     
     try {
-      const trimmedSql = sql.trim().toLowerCase();
+      const trimmedQuery = queryText.trim();
       
-      // Client-side validation
-      if (!trimmedSql.startsWith('select')) {
-        errors.push('Only SELECT queries are allowed');
-      }
-      
-      const blockedKeywords = [
-        'drop', 'delete', 'update', 'insert', 'create', 'alter', 
-        'exec', 'execute', 'sp_', 'xp_', 'union', 'into'
-      ];
-      
-      for (const keyword of blockedKeywords) {
-        if (trimmedSql.includes(keyword)) {
-          errors.push(`Forbidden keyword: ${keyword}`);
+      if (queryLanguage === 'sql') {
+        // SQL validation
+        const trimmedSql = trimmedQuery.toLowerCase();
+        
+        if (!trimmedSql.startsWith('select')) {
+          errors.push('Only SELECT queries are allowed');
         }
+        
+        const blockedKeywords = [
+          'drop', 'delete', 'update', 'insert', 'create', 'alter', 
+          'exec', 'execute', 'sp_', 'xp_', 'union', 'into'
+        ];
+        
+        for (const keyword of blockedKeywords) {
+          if (trimmedSql.includes(keyword)) {
+            errors.push(`Forbidden keyword: ${keyword}`);
+          }
+        }
+        
+        // Extract parameters from SQL query
+        const paramMatches = queryText.match(/:\w+/g) || [];
+        const extractedParams = paramMatches.map(match => ({
+          name: match.substring(1),
+          type: 'string' as const,
+          required: true,
+          description: `SQL Parameter ${match}`
+        }));
+        
+        setParameters(extractedParams);
+        
+      } else if (queryLanguage === 'dax') {
+        // DAX validation
+        const daxFunctions = ['SUM', 'CALCULATE', 'FILTER', 'ALL', 'SUMX', 'COUNT', 'AVERAGE', 'MAX', 'MIN'];
+        const hasDaxFunction = daxFunctions.some(func => 
+          trimmedQuery.toUpperCase().includes(func + '(')
+        );
+        
+        if (!hasDaxFunction) {
+          errors.push('DAX query should contain at least one DAX function (SUM, CALCULATE, etc.)');
+        }
+        
+        // Check for common DAX syntax
+        if (!trimmedQuery.includes('[') && !trimmedQuery.includes(']')) {
+          errors.push('DAX queries typically use column references in square brackets [ColumnName]');
+        }
+        
+        // DAX doesn't use traditional parameters like SQL, but can use variables
+        const variableMatches = trimmedQuery.match(/VAR\s+\w+/gi) || [];
+        const extractedParams = variableMatches.map((match, index) => ({
+          name: `var_${index + 1}`,
+          type: 'string' as const,
+          required: false,
+          description: `DAX Variable: ${match}`
+        }));
+        
+        setParameters(extractedParams);
       }
-      
-      // Extract parameters from query
-      const paramMatches = sql.match(/:\w+/g) || [];
-      const extractedParams = paramMatches.map(match => ({
-        name: match.substring(1),
-        type: 'string' as const,
-        required: true,
-        description: `Parameter ${match}`
-      }));
-      
-      setParameters(extractedParams);
       
     } catch (error) {
       errors.push('Query syntax error');
@@ -230,11 +356,17 @@ export default function SqlEditor({
   // Execute query mutation
   const executeMutation = useMutation({
     mutationFn: async (data: { sql: string; params: any[] }) => {
-      return apiRequest<QueryExecutionResult>('/api/reporting/execute', {
+      const response = await fetch('/api/reporting/execute', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
-        headers: { 'Content-Type': 'application/json' }
+        credentials: 'include'
       });
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error || 'Query execution failed');
+      }
+      return response.json() as Promise<QueryExecutionResult>;
     },
     onSuccess: (result) => {
       toast({
@@ -293,8 +425,28 @@ export default function SqlEditor({
       return;
     }
 
-    const params = parameters.map(param => paramValues[param.name] || null);
-    executeMutation.mutate({ sql: query, params });
+    if (queryLanguage === 'dax') {
+      toast({
+        title: "DAX execution not yet supported",
+        description: "DAX query execution is coming soon. For now, use SQL queries.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    let finalParams = parameters.map(param => paramValues[param.name] || null);
+    let finalQuery = query;
+    
+    // Integrate filters if provided
+    if (filters && filters.length > 0 && filtersWhereClause && filtersParams) {
+      // For now, show user that filters are detected but not fully integrated
+      toast({
+        title: "Filters detected",
+        description: `${filters.length} filter(s) ready for integration. Full filter execution coming soon.`,
+      });
+    }
+    
+    executeMutation.mutate({ sql: finalQuery, params: finalParams, language: queryLanguage });
   };
 
   const saveQuery = () => {
@@ -362,6 +514,19 @@ export default function SqlEditor({
     });
   };
 
+  // Cleanup providers on unmount and language change
+  useEffect(() => {
+    return () => {
+      // Dispose all Monaco providers to prevent memory leaks
+      providersRef.current.forEach(provider => {
+        if (provider && typeof provider.dispose === 'function') {
+          provider.dispose();
+        }
+      });
+      providersRef.current = [];
+    };
+  }, []);
+
   useEffect(() => {
     if (initialQuery) {
       validateQuery(initialQuery);
@@ -375,8 +540,20 @@ export default function SqlEditor({
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <Code className="h-5 w-5" />
-              SQL Query Editor
+              {queryLanguage.toUpperCase()} Query Editor
             </CardTitle>
+            <div className="flex items-center space-x-2">
+              <Label className="text-sm">Language:</Label>
+              <Select value={queryLanguage} onValueChange={(value: 'sql' | 'dax') => setQueryLanguage(value)}>
+                <SelectTrigger className="w-20 h-8" data-testid="select-query-language">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="sql">SQL</SelectItem>
+                  <SelectItem value="dax">DAX</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div className="flex items-center space-x-2">
               {validationErrors.length === 0 && query.trim() && (
                 <Badge variant="outline" className="text-green-600 border-green-600">
