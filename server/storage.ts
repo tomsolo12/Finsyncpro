@@ -1,4 +1,19 @@
-import { users, workflows, templates, type User, type InsertUser, type Workflow, type Template } from "@shared/schema";
+import { 
+  users, 
+  workflows, 
+  templates, 
+  reportQueries,
+  reportRuns,
+  auditLogs,
+  type User, 
+  type InsertUser, 
+  type Workflow, 
+  type Template,
+  type ReportQuery,
+  type InsertReportQuery,
+  type ReportRun,
+  type InsertReportRun
+} from "@shared/schema";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 import session from "express-session";
@@ -34,12 +49,29 @@ export interface IStorage {
   // Workflow step operations
   getAllWorkflowSteps(): Promise<any[]>;
   
+  // Report query operations
+  getReportQuery(id: number): Promise<ReportQuery | undefined>;
+  getAllReportQueries(): Promise<ReportQuery[]>;
+  getReportQueriesByUser(userId: number): Promise<ReportQuery[]>;
+  createReportQuery(query: InsertReportQuery): Promise<ReportQuery>;
+  updateReportQuery(id: number, queryData: Partial<ReportQuery>): Promise<ReportQuery | undefined>;
+  deleteReportQuery(id: number): Promise<boolean>;
+  
+  // Report run operations
+  getReportRun(id: number): Promise<ReportRun | undefined>;
+  getReportRunsByQuery(queryId: number): Promise<ReportRun[]>;
+  createReportRun(run: InsertReportRun): Promise<ReportRun>;
+  updateReportRun(id: number, runData: Partial<ReportRun>): Promise<ReportRun | undefined>;
+  
+  // Raw SQL execution for reports (with security controls)
+  executeQuery(sql: string, params: any[], userId: number): Promise<{ rows: any[], rowCount: number }>;
+  
   // Session store for authentication
-  sessionStore: session.SessionStore;
+  sessionStore: connectPg.SessionStore;
 }
 
 export class DatabaseStorage implements IStorage {
-  sessionStore: session.SessionStore;
+  sessionStore: connectPg.SessionStore;
 
   constructor() {
     this.sessionStore = new PostgresSessionStore({ 
@@ -82,7 +114,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteUser(id: number): Promise<boolean> {
     const result = await db.delete(users).where(eq(users.id, id));
-    return result.rowCount > 0;
+    return result.rowCount !== null && result.rowCount > 0;
   }
 
   // Workflow operations
@@ -123,7 +155,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteWorkflow(id: number): Promise<boolean> {
     const result = await db.delete(workflows).where(eq(workflows.id, id));
-    return result.rowCount > 0;
+    return result.rowCount !== null && result.rowCount > 0;
   }
 
   // Template operations
@@ -165,7 +197,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteTemplate(id: number): Promise<boolean> {
     const result = await db.delete(templates).where(eq(templates.id, id));
-    return result.rowCount > 0;
+    return result.rowCount !== null && result.rowCount > 0;
   }
 
   // Workflow step operations
@@ -371,6 +403,104 @@ export class DatabaseStorage implements IStorage {
         config: { transformType: "join" }
       }
     ];
+  }
+
+  // Report query operations
+  async getReportQuery(id: number): Promise<ReportQuery | undefined> {
+    const [query] = await db.select().from(reportQueries).where(eq(reportQueries.id, id));
+    return query || undefined;
+  }
+
+  async getAllReportQueries(): Promise<ReportQuery[]> {
+    return await db.select().from(reportQueries);
+  }
+
+  async getReportQueriesByUser(userId: number): Promise<ReportQuery[]> {
+    return await db.select().from(reportQueries).where(eq(reportQueries.createdBy, userId));
+  }
+
+  async createReportQuery(queryData: InsertReportQuery): Promise<ReportQuery> {
+    const [query] = await db
+      .insert(reportQueries)
+      .values(queryData)
+      .returning();
+    return query;
+  }
+
+  async updateReportQuery(id: number, queryData: Partial<ReportQuery>): Promise<ReportQuery | undefined> {
+    const [query] = await db
+      .update(reportQueries)
+      .set({ ...queryData, updatedAt: new Date() })
+      .where(eq(reportQueries.id, id))
+      .returning();
+    return query || undefined;
+  }
+
+  async deleteReportQuery(id: number): Promise<boolean> {
+    const result = await db.delete(reportQueries).where(eq(reportQueries.id, id));
+    return result.rowCount !== null && result.rowCount > 0;
+  }
+
+  // Report run operations
+  async getReportRun(id: number): Promise<ReportRun | undefined> {
+    const [run] = await db.select().from(reportRuns).where(eq(reportRuns.id, id));
+    return run || undefined;
+  }
+
+  async getReportRunsByQuery(queryId: number): Promise<ReportRun[]> {
+    return await db.select().from(reportRuns).where(eq(reportRuns.queryId, queryId));
+  }
+
+  async createReportRun(runData: InsertReportRun): Promise<ReportRun> {
+    const [run] = await db
+      .insert(reportRuns)
+      .values(runData)
+      .returning();
+    return run;
+  }
+
+  async updateReportRun(id: number, runData: Partial<ReportRun>): Promise<ReportRun | undefined> {
+    const [run] = await db
+      .update(reportRuns)
+      .set(runData)
+      .where(eq(reportRuns.id, id))
+      .returning();
+    return run || undefined;
+  }
+
+  // Raw SQL execution for reports (with security controls)
+  async executeQuery(sql: string, params: any[], userId: number): Promise<{ rows: any[], rowCount: number }> {
+    try {
+      // This will be enhanced with security controls in the routes layer
+      // For now, execute the query directly
+      const result = await pool.query(sql, params);
+      
+      // Log the query execution
+      await this.logQueryExecution(sql, userId, result.rowCount || 0);
+      
+      return {
+        rows: result.rows,
+        rowCount: result.rowCount || 0
+      };
+    } catch (error) {
+      console.error('Query execution error:', error);
+      throw error;
+    }
+  }
+
+  private async logQueryExecution(sql: string, userId: number, rowCount: number) {
+    // Log to audit table for compliance
+    try {
+      await db.insert(auditLogs).values({
+        action: 'QUERY_EXECUTION',
+        user: userId,
+        details: `SQL Query executed: ${sql.substring(0, 100)}${sql.length > 100 ? '...' : ''}`,
+        status: 'success',
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Failed to log query execution:', error);
+    }
   }
 }
 

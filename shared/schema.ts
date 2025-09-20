@@ -111,6 +111,69 @@ export const auditLogs = pgTable("audit_logs", {
   timestamp: text("timestamp").notNull(),
 });
 
+// Reporting system tables
+export const reportQueries = pgTable("report_queries", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  sql: text("sql").notNull(),
+  paramsSchemaJson: jsonb("params_schema_json"),
+  visibility: text("visibility").notNull().default("private"), // 'private' | 'team'
+  createdBy: integer("created_by").references(() => users.id).notNull(),
+  rolesAllowed: text("roles_allowed").array().notNull().default(["analyst"]),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const reportRuns = pgTable("report_runs", {
+  id: serial("id").primaryKey(),
+  queryId: integer("query_id").references(() => reportQueries.id),
+  runBy: integer("run_by").references(() => users.id).notNull(),
+  startedAt: timestamp("started_at").defaultNow().notNull(),
+  finishedAt: timestamp("finished_at"),
+  rowCount: integer("row_count"),
+  status: text("status").notNull().default("running"), // 'running' | 'completed' | 'failed'
+  error: text("error"),
+  resultData: jsonb("result_data"),
+});
+
+// Create insert schemas for reporting system
+export const insertReportQuerySchema = createInsertSchema(reportQueries).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertReportRunSchema = createInsertSchema(reportRuns).omit({
+  id: true,
+  startedAt: true,
+  finishedAt: true,
+});
+
+// Filter parameter schema
+export const FilterOperator = z.enum(["eq", "neq", "gt", "gte", "lt", "lte", "like", "in", "between"]);
+export const FilterValue = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.array(z.union([z.string(), z.number()])),
+]);
+
+export const QueryFilterConfig = z.object({
+  field: z.string(),
+  operator: FilterOperator,
+  value: FilterValue,
+  dataType: z.enum(["string", "number", "date", "boolean"]),
+});
+
+export const QueryParameterSchema = z.object({
+  name: z.string(),
+  type: z.enum(["string", "number", "date", "boolean", "array"]),
+  required: z.boolean().default(true),
+  defaultValue: z.any().optional(),
+  description: z.string().optional(),
+});
+
 // Export types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -118,3 +181,9 @@ export type Template = typeof templates.$inferSelect;
 export type Workflow = typeof workflows.$inferSelect;
 export type Report = typeof reports.$inferSelect;
 export type AuditLog = typeof auditLogs.$inferSelect;
+export type ReportQuery = typeof reportQueries.$inferSelect;
+export type InsertReportQuery = z.infer<typeof insertReportQuerySchema>;
+export type ReportRun = typeof reportRuns.$inferSelect;
+export type InsertReportRun = z.infer<typeof insertReportRunSchema>;
+export type QueryFilter = z.infer<typeof QueryFilterConfig>;
+export type QueryParameter = z.infer<typeof QueryParameterSchema>;
