@@ -1000,7 +1000,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const result = await Promise.race([
           storage.executeQuery(limitedSql, params, user.id),
           new Promise((_, reject) => setTimeout(() => reject(new Error('Query timeout')), 30000))
-        ]);
+        ]) as { rows: any[], rowCount: number };
         
         const duration = Date.now() - startTime;
         
