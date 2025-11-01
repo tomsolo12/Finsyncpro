@@ -1,4 +1,4 @@
-🎨 FinSync Aesthetic Guidelines (for Replit Build)
+🎨 FinSync Aesthetic Guidelines (for Cloud IDE Build)
 
 🧭 Design Principles
 Professional, Clean, and Efficient

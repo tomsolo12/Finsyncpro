@@ -63,7 +63,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Infrastructure Services
 - **Neon Database**: Serverless PostgreSQL hosting with automatic scaling
-- **Replit Hosting**: Development and deployment platform with built-in CI/CD
+- **Cloud IDE Hosting**: Development and deployment platform with built-in CI/CD
 
 ### Development Tools
 - **TypeScript**: Full-stack type safety and enhanced developer experience

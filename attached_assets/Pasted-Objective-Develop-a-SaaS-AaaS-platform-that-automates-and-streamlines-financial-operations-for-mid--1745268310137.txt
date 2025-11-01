@@ -16,7 +16,7 @@ Frontend: React.js for dynamic user interfaces.
 Backend: Node.js with Express.js for API development.
 Database: PostgreSQL for relational data storage.
 Authentication: JSON Web Tokens (JWT) for session management.
-Hosting: Deployment on Replit with scalability considerations.
+Hosting: Deployment on a scalable cloud platform.
 Integrations:
 APIs for Power BI, Excel, SharePoint.
 Webhooks for real-time data syncing.

@@ -116,10 +116,10 @@ The application will be available at `http://localhost:5173`
 
 ## 🚀 Deployment
 
-### Replit Deployment
-1. Connect your repository to Replit
-2. Configure environment variables in Replit Secrets
-3. Click Deploy to launch your application
+### Cloud IDE Deployment
+1. Connect your repository to your preferred cloud IDE (e.g., GitHub Codespaces, StackBlitz)
+2. Configure environment variables as required by your IDE
+3. Click Deploy/Run to launch your application
 
 ### Manual Deployment
 1. Build the application:
